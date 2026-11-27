@@ -1,0 +1,12 @@
+/* ===== Cart badge ===== */
+.cart-count { display: inline-block; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 8px; line-height: 20px;
+  border-radius: 20px; background: var(--white); color: var(--navy); font-size: 11px; text-align: center;
+  letter-spacing: 0; vertical-align: middle; }
+.cart-count:empty { display: none; }
+.nav-btn:hover .cart-count, .nav-btn.active .cart-count { background: var(--navy); color: var(--white); }
+
+/* ===== Navigation fits more buttons on medium screens ===== */
+@media (min-width: 821px) and (max-width: 1180px) {
+  .nav { gap: 8px; }
+  .nav-btn { padding: 8px 13px; font-size: 12px; letter-spacing: 1px; }
+}

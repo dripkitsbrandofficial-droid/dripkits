@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Order | Drip Kits</title>
+  <link id="favicon" rel="icon" href="data:,">
+  <style>
+    .wrap { max-width: 1000px; margin: 30px auto 60px; padding: 0 20px; }
+    .order { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; animation: slideUp 1.2s ease both; }
+    @media (max-width: 760px) { .order { grid-template-columns: 1fr; } }
+
+    .product { background: rgba(255,254,254,.06); border: 1px solid rgba(255,254,254,.18); border-radius: 16px;
+      padding: 24px; text-align: center; align-self: start; }
+    .product img { width: 100%; height: 340px; object-fit: contain; filter: drop-shadow(0 14px 16px rgba(0,0,0,.4));
+      animation: float 3s ease-in-out infinite; }
+    .product img[data-kit]:not([src]) { visibility: hidden; }
+    .kit-missing { display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px;
+      border: 2px dashed rgba(255,254,254,.6); border-radius: 12px; font-size: 13px; line-height: 1.6;
+      word-break: break-all; width: 100%; min-height: 200px; }
+    @keyframes float { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(-16px); } }
+    .product h2 { margin: 16px 0 8px; }
+    .product .price { font-size: 22px; font-weight: bold; margin: 0; min-height: 28px; }
+    .product .price.muted { font-size: 15px; font-weight: normal; opacity: .6; }
+    .oos-badge { display: none; margin-top: 12px; padding: 6px 18px; border-radius: 30px; background: #c62828; color: #fff;
+      font-weight: bold; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; }
+
+    form { background: var(--white); color: var(--navy); border-radius: 16px; padding: 26px; }
+    form h3 { margin: 0 0 16px; font-size: 22px; }
+    fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+    fieldset:disabled { opacity: .45; }
+    label { display: block; font-weight: bold; margin: 14px 0 6px; font-size: 14px; }
+    input, select, textarea { width: 100%; padding: 12px; border: 2px solid #cfd6e6; border-radius: 8px;
+      font-size: 15px; font-family: inherit; color: var(--navy); background: #fff; transition: border-color .3s; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--navy); }
+    textarea { resize: vertical; min-height: 80px; }
+
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt { background: transparent; color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; padding: 9px 18px;
+      font-weight: bold; font-size: 14px; font-family: inherit; cursor: pointer; transition: background .25s, color .25s, transform .2s; }
+    .opt:hover { background: #e6eaf5; }
+    .opt.on { background: var(--navy); color: var(--white); }
+    .opt:active { transform: scale(.95); }
+    .qty-select { cursor: pointer; font-weight: bold; }
+
+    .sum { margin-top: 18px; border-top: 2px solid #dbe1ef; padding-top: 8px; }
+    .srow { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-size: 15px; }
+    .srow.big { font-size: 20px; font-weight: bold; border-top: 1px solid #dbe1ef; margin-top: 4px; padding-top: 12px; }
+    .calc { margin: 0; font-size: 13px; opacity: .65; min-height: 16px; }
+    .err { color: #c62828; font-weight: bold; font-size: 14px; min-height: 20px; margin: 8px 0 0; }
+    .submit { width: 100%; margin-top: 10px; background: var(--navy); color: var(--white); border: 0; padding: 15px;
+      font-size: 17px; font-weight: bold; border-radius: 10px; cursor: pointer; font-family: inherit; transition: background .4s, transform .3s; }
+    .submit:hover { background: #1b2d63; transform: scale(1.02); }
+    .submit:active { transform: scale(.98); }
+    .submit:disabled { opacity: .6; cursor: wait; transform: none; }
+    .note { font-size: 13px; opacity: .7; margin: 10px 0 0; text-align: center; }
+
+    .done { text-align: center; padding: 24px 6px; }
+    .done .tick { width: 70px; height: 70px; border-radius: 50%; background: var(--navy); color: var(--white); font-size: 38px;
+      line-height: 70px; margin: 0 auto 16px; }
+    .done h3 { margin: 0 0 10px; font-size: 26px; }
+    .done p { margin: 0 0 10px; line-height: 1.6; }
+    .done .go { display: inline-block; margin-top: 12px; background: var(--navy); color: var(--white); text-decoration: none;
+      padding: 13px 30px; border-radius: 30px; font-weight: bold; }
+  </style>
+</head>
+<body data-page="order">
+
+  <main>
+    <div class="wrap">
+      <div class="order">
+        <div class="product">
+          <img id="pImg" alt="">
+          <h2 id="pName"></h2>
+          <p class="price muted" id="pPrice"></p>
+          <span class="oos-badge" id="oosBadge">Out Of Stock</span>
+        </div>
+
+        <form id="orderForm" novalidate>
+          <h3>Place Your Order</h3>
+          <fieldset id="fs">
+            <label for="name">Full Name</label>
+            <input id="name" type="text" placeholder="Your full name" autocomplete="name">
+
+            <label for="contact">Contact Number</label>
+            <input id="contact" type="tel" placeholder="01XXXXXXXXX" autocomplete="tel">
+
+            <label for="wa">WhatsApp Number</label>
+            <input id="wa" type="tel" placeholder="01XXXXXXXXX">
+
+            <label for="address">Delivery Address</label>
+            <textarea id="address" placeholder="House, road, area, city"></textarea>
+
+            <label>Type</label>
+            <div class="opts" id="oTypes"></div>
+
+            <label>Size</label>
+            <div class="opts" id="oSizes"></div>
+
+            <label for="qty">Quantity</label>
+            <select id="qty" class="qty-select"></select>
+
+            <label>Delivery</label>
+            <div class="opts" id="oDelivery"></div>
+
+            <div class="sum">
+              <div class="srow"><span>Items total</span><span id="sItems">Select a Type</span></div>
+              <div class="srow"><span>Delivery charge</span><span id="sDel">Select delivery area</span></div>
+              <div class="srow big"><span>Total</span><span id="sTotal">—</span></div>
+              <p class="calc" id="calc"></p>
+            </div>
+
+            <p class="err" id="err"></p>
+
+            <button type="submit" class="submit" id="submitBtn">Place Order</button>
+            <p class="note">Your order will be sent to our team and we will contact you on WhatsApp.</p>
+          </fieldset>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <script src="site.js"></script>
+  <script>
+    /* ===== Smart jersey image loader (file name = key + "-front") ===== */
+    const IMG_DIRS = ['images/', '', 'Images/', 'image/', 'img/'];
+    const IMG_EXTS = ['.png', '.PNG', '.jpg', '.jpeg', '.webp', '.png.png', '.jpg.jpg'];
+
+    function kitCandidates(key) {
+      const base = key + '-front';
+      const names = [base, base.toUpperCase(), base.charAt(0).toUpperCase() + base.slice(1)];
+      const list = [];
+      IMG_DIRS.forEach(d => IMG_EXTS.forEach(e => names.forEach(n => list.push(d + n + e))));
+      return list;
+    }
+    function findKit(key) {
+      return new Promise(resolve => {
+        const list = kitCandidates(key);
+        let i = 0;
+        const probe = new Image();
+        probe.onload = () => resolve(list[i]);
+        probe.onerror = () => { i++; if (i < list.length) probe.src = list[i]; else resolve(null); };
+        probe.src = list[0];
+      });
+    }
+    function showMissing(img, key) {
+      const box = document.createElement('div');
+      box.className = (img.className + ' kit-missing').trim();
+      const where = decodeURIComponent(location.href.replace(/[^\/]*$/, ''));
+      box.innerHTML = '<div><b>Image not found: images/' + key + '-front.png</b><br>' +
+        'Put it inside the "images" folder, next to this page.<br>' +
+        '<small>This page is opened from:<br>' + where + '</small></div>';
+      img.replaceWith(box);
+    }
+
+    /* ===== Products (stock: false -> Out Of Stock) ===== */
+    const products = {
+      'rma-1st':    { name: 'Real Madrid CF 1st Kit',      stock: true  },
+      'rma-2nd':    { name: 'Real Madrid CF 2nd Kit',      stock: true  },
+      'fcb-1st':    { name: 'FC Barcelona 1st Kit',        stock: true  },
+      'fcb-2nd':    { name: 'FC Barcelona 2nd Kit',        stock: true  },
+      'bayern-1st': { name: 'FC Bayern 1st Kit',           stock: false },
+      'bayern-2nd': { name: 'FC Bayern 2nd Kit',           stock: true  },
+      'psg-1st':    { name: 'Paris Saint-Germain 1st Kit', stock: true  },
+      'psg-2nd':    { name: 'Paris Saint-Germain 2nd Kit', stock: false }
+    };
+    const TYPES = Object.keys(DRIP.PRICES);          // Embroidered, Silicon  (prices: site.js)
+    const AREAS = Object.keys(DRIP.DELIVERY);        // Inside / Outside Chattogram  (charges: site.js)
+    const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+
+    const params = new URLSearchParams(location.search);
+    const urlKey = params.get('p');
+    const key = products[urlKey] ? urlKey : 'rma-2nd';
+    const product = products[key];
+
+    document.title = product.name + ' | Drip Kits';
+    const pImg = document.getElementById('pImg');
+    pImg.dataset.kit = key;
+    pImg.alt = product.name;
+    findKit(key).then(src => { if (src) pImg.src = src; else showMissing(pImg, key); });
+    document.getElementById('pName').textContent = product.name;
+
+    /* ===== Type, Size, Quantity, Delivery, Price ===== */
+    const oTypes = document.getElementById('oTypes');
+    const oSizes = document.getElementById('oSizes');
+    const oDelivery = document.getElementById('oDelivery');
+    const qtySel = document.getElementById('qty');
+    const errEl = document.getElementById('err');
+    const pPrice = document.getElementById('pPrice');
+    const sel = { type: null, size: null, qty: 1, area: null };
+
+    function buildOpts(box, list) {
+      box.innerHTML = list.map(v => '<button type="button" class="opt" data-v="' + v + '">' + v + '</button>').join('');
+    }
+    function choose(box, field, value) {
+      box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x.dataset.v === value));
+      sel[field] = value;
+    }
+    /* prices appear only after a Type is chosen; delivery charge is added once the area is chosen */
+    function updateAll() {
+      const unit = sel.type ? DRIP.PRICES[sel.type] : null;
+      const items = unit !== null ? unit * sel.qty : null;
+      const charge = sel.area ? DRIP.DELIVERY[sel.area] : null;
+
+      if (unit === null) { pPrice.textContent = 'Select a Type to see the price'; pPrice.classList.add('muted'); }
+      else { pPrice.textContent = unit + ' BDT (per piece)'; pPrice.classList.remove('muted'); }
+
+      document.getElementById('sItems').textContent = items !== null ? items + ' BDT' : 'Select a Type';
+      document.getElementById('sDel').textContent = charge !== null ? '+ ' + charge + ' BDT' : 'Select delivery area';
+      document.getElementById('sTotal').textContent = items !== null ? (items + (charge || 0)) + ' BDT' : '—';
+      document.getElementById('calc').textContent = (unit !== null && sel.qty > 1) ? unit + ' BDT × ' + sel.qty : '';
+    }
+    function wireOpts(box, field) {
+      box.addEventListener('click', e => {
+        const b = e.target.closest('.opt');
+        if (!b) return;
+        choose(box, field, b.dataset.v);
+        errEl.textContent = '';
+        updateAll();
+      });
+    }
+    buildOpts(oTypes, TYPES);
+    buildOpts(oSizes, SIZES);
+    buildOpts(oDelivery, AREAS);
+    wireOpts(oTypes, 'type');
+    wireOpts(oSizes, 'size');
+    wireOpts(oDelivery, 'area');
+    qtySel.innerHTML = Array.from({ length: 10 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
+    qtySel.addEventListener('change', () => { sel.qty = parseInt(qtySel.value, 10); updateAll(); });
+
+    /* values chosen on the jerseys page come in through the link */
+    const pType = params.get('type'), pSize = params.get('size'), pQty = parseInt(params.get('qty'), 10);
+    if (TYPES.includes(pType)) choose(oTypes, 'type', pType);
+    if (SIZES.includes(pSize)) choose(oSizes, 'size', pSize);
+    if (pQty >= 1 && pQty <= 10) { sel.qty = pQty; qtySel.value = String(pQty); }
+    updateAll();
+
+    /* out of stock: the form is switched off */
+    if (!product.stock) {
+      document.getElementById('oosBadge').style.display = 'inline-block';
+      document.getElementById('fs').disabled = true;
+      pPrice.textContent = '';
+      errEl.textContent = 'Sorry, this jersey is currently out of stock.';
+    }
+
+    /* ===== Place the order: details go to your email ===== */
+    const form = document.getElementById('orderForm');
+    const btn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (!product.stock) return;
+
+      const name = document.getElementById('name').value.trim();
+      const contact = document.getElementById('contact').value.trim();
+      const wa = document.getElementById('wa').value.trim();
+      const address = document.getElementById('address').value.trim();
+
+      if (!name) { errEl.textContent = 'Please enter your Full Name.'; return; }
+      if (!DRIP.validPhone(contact)) { errEl.textContent = 'Please enter a valid Contact Number (example: 01712345678).'; return; }
+      if (!DRIP.validPhone(wa)) { errEl.textContent = 'Please enter a valid WhatsApp Number (example: 01712345678).'; return; }
+      if (!address) { errEl.textContent = 'Please enter your Delivery Address.'; return; }
+      if (!sel.type) { errEl.textContent = 'Please select a Type (Embroidered or Silicon).'; return; }
+      if (!sel.size) { errEl.textContent = 'Please select a Size.'; return; }
+      if (!sel.area) { errEl.textContent = 'Please select a Delivery area (Inside or Outside Chattogram).'; return; }
+
+      const unit = DRIP.PRICES[sel.type];
+      const itemsTotal = unit * sel.qty;
+      const charge = DRIP.DELIVERY[sel.area];
+      const total = itemsTotal + charge;
+      const orderId = DRIP.makeOrderId();
+
+      const fields = {
+        'Order ID': orderId,
+        'Order Date': DRIP.nowText(),
+        'Product': product.name,
+        'Type': sel.type,
+        'Size': sel.size,
+        'Quantity': sel.qty,
+        'Price Per Piece': unit + ' BDT',
+        'Items Total': itemsTotal + ' BDT',
+        'Delivery Area': sel.area,
+        'Delivery Charge': charge + ' BDT',
+        'TOTAL TO PAY': total + ' BDT',
+        'Full Name': name,
+        'Contact Number': contact,
+        'WhatsApp Number': wa,
+        'Delivery Address': address
+      };
+
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Sending...';
+
+      DRIP.sendOrder(fields, 'New Drip Kits Order ' + orderId).then(function () {
+        form.innerHTML =
+          '<div class="done">' +
+            '<div class="tick">&#10003;</div>' +
+            '<h3>Order Placed!</h3>' +
+            '<p>Thank you, <b>' + DRIP.escapeHtml(name) + '</b>. Your order ID is <b>' + orderId + '</b>.</p>' +
+            '<p>Total to pay: <b>' + total + ' BDT</b></p>' +
+            '<p>We will contact you soon on your WhatsApp number (' + DRIP.escapeHtml(wa) + ').</p>' +
+            '<a class="go" href="index.html">Back to Home</a>' +
+          '</div>';
+      }).catch(function (err) {
+        console.error(err);
+        errEl.textContent = (err && err.message === 'NOT_CONFIGURED')
+          ? 'Order system is not set up yet (the Access Key is missing in site.js).'
+          : 'Sorry, we could not send your order. Please check your internet connection and try again.';
+        btn.disabled = false;
+        btn.textContent = 'Place Order';
+      });
+    });
+  </script>
+</body>
+</html>

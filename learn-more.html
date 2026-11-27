@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About Us | Drip Kits</title>
+  <link id="favicon" rel="icon" href="data:,">
+  <style>
+    /* ===== Layout helpers ===== */
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 0 22px; }
+    .section { padding: 56px 0 8px; }
+    .eyebrow { display: block; font-size: 13px; letter-spacing: 4px; text-transform: uppercase; opacity: .7; margin-bottom: 10px; }
+    .sec-title { position: relative; margin: 0 0 24px; padding-bottom: 16px; font-size: clamp(28px, 4.6vw, 44px); letter-spacing: -1px; line-height: 1.1; }
+    .sec-title::after { content: ""; position: absolute; left: 0; bottom: 0; width: 64px; height: 3px; border-radius: 3px; background: var(--white); }
+    .center { text-align: center; }
+    .center .sec-title::after { left: 50%; transform: translateX(-50%); }
+    p.txt { margin: 0 0 18px; font-size: clamp(16px, 2vw, 18px); line-height: 1.8; opacity: .92; }
+    p.lead { margin: 0 0 20px; font-size: clamp(19px, 2.6vw, 24px); line-height: 1.65; }
+
+    /* ===== Hero ===== */
+    .about-hero { text-align: center; padding: 96px 20px 70px;
+      background: radial-gradient(circle at 50% 0%, #22366f 0%, #0F1C40 72%); }
+    .about-hero .eyebrow { animation: slideUp 1s ease both; }
+    .about-hero h2 { margin: 0; font-size: clamp(44px, 10vw, 108px); line-height: 1; letter-spacing: -2px;
+      animation: slideUp 1.2s .2s ease both; }
+    .about-hero .rule { width: 90px; height: 3px; background: var(--white); border-radius: 3px; margin: 28px auto 0;
+      animation: slideUp 1.2s .5s ease both; }
+
+    /* ===== Cards ===== */
+    .grid { display: grid; gap: 22px; }
+    .g3 { grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); }
+    .g2 { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+    .g4 { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+    .card { background: rgba(255,254,254,.06); border: 1px solid rgba(255,254,254,.18); border-radius: 18px; padding: 28px 24px;
+      transition: transform .5s cubic-bezier(.2,.8,.2,1), border-color .4s, background .4s, opacity 1.2s ease; }
+    .card.show:hover { transform: translateY(-8px); border-color: rgba(255,254,254,.6); background: rgba(255,254,254,.1); }
+    .card h4 { margin: 0 0 10px; font-size: 20px; letter-spacing: -.3px; }
+    .card p { margin: 0; line-height: 1.7; opacity: .88; font-size: 15.5px; }
+    .num { display: block; font-size: 38px; font-weight: 900; line-height: 1; margin-bottom: 14px; color: rgba(255,254,254,.28); }
+
+    /* ===== Founders ===== */
+    .founder { text-align: center; }
+    .avatar { position: relative; width: 96px; height: 96px; margin: 0 auto 16px; border-radius: 50%; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      background: var(--white); color: var(--navy); font-weight: 900; font-size: 26px; letter-spacing: 1px;
+      box-shadow: 0 0 0 6px rgba(255,254,254,.15); }
+    .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .founder h4 { margin-bottom: 8px; font-size: 21px; }
+    .role { display: inline-block; border: 1.5px solid var(--white); border-radius: 30px; padding: 5px 16px;
+      font-size: 12px; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase; }
+
+    /* ===== Mission & Vision ===== */
+    .mv { padding: 34px 28px; }
+    .mv .label { display: inline-block; font-size: 12px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase;
+      background: var(--white); color: var(--navy); border-radius: 30px; padding: 6px 14px; margin-bottom: 16px; }
+    .mv p { font-size: 17px; line-height: 1.8; opacity: .95; }
+
+    /* ===== Quality highlight ===== */
+    .quality { background: var(--white); color: var(--navy); border-radius: 22px; padding: clamp(28px, 5vw, 52px);
+      box-shadow: 0 24px 60px rgba(0,0,0,.35); }
+    .quality .sec-title::after { background: var(--navy); }
+    .quality p.txt { opacity: 1; margin-bottom: 0; }
+
+    /* ===== Join the movement ===== */
+    .join { text-align: center; margin: 70px 0 90px; padding: clamp(36px, 6vw, 70px) 24px; border-radius: 24px;
+      background: linear-gradient(135deg, #1b2d63, #0F1C40 60%, #22366f); border: 1px solid rgba(255,254,254,.25); }
+    .join .sec-title { display: inline-block; }
+    .join p.txt { max-width: 720px; margin-left: auto; margin-right: auto; }
+    .join .strong { font-weight: bold; font-size: clamp(18px, 2.4vw, 22px); opacity: 1; }
+    .btns { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; margin-top: 26px; }
+    .btn-fill, .btn-line { display: inline-block; text-decoration: none; font-weight: bold; padding: 14px 34px; border-radius: 30px;
+      font-size: 15px; letter-spacing: 1px; text-transform: uppercase; transition: transform .35s, box-shadow .35s, background .35s, color .35s; }
+    .btn-fill { background: var(--white); color: var(--navy); border: 2px solid var(--white); }
+    .btn-fill:hover { transform: scale(1.06); box-shadow: 0 0 0 8px rgba(255,254,254,.2); }
+    .btn-line { background: transparent; color: var(--white); border: 2px solid var(--white); }
+    .btn-line:hover { background: var(--white); color: var(--navy); transform: scale(1.06); }
+  </style>
+</head>
+<body data-page="learn-more">
+
+  <main>
+
+    <!-- HERO -->
+    <section class="about-hero">
+      <span class="eyebrow">About DRIP KITS</span>
+      <h2>Wear The Drip, Feel The Kit</h2>
+      <div class="rule"></div>
+    </section>
+
+    <!-- INTRO -->
+    <section class="section">
+      <div class="wrap">
+        <p class="lead reveal">At DRIP KITS, we believe clothing is more than just what you wear—it is an expression of identity, confidence, and individuality. Founded by three friends united by a shared passion for sportswear, street culture, and design, DRIP KITS is a modern apparel brand built to capture the energy and ambition of today’s generation.</p>
+        <p class="txt reveal">What started as a simple idea among friends has grown into a dedicated brand focused on delivering distinctive, comfortable, and thoughtfully crafted apparel. We aren’t just here to sell clothes; we are here to build a brand people trust, connect with, and wear with pride.</p>
+      </div>
+    </section>
+
+    <!-- STORY & FOUNDERS -->
+    <section class="section">
+      <div class="wrap">
+        <span class="eyebrow">Who we are</span>
+        <h3 class="sec-title">Our Story &amp; The Founders</h3>
+        <p class="txt reveal">DRIP KITS was founded by Abrar Olive, Shafi T Mahin, and SM Riyadh—three friends driven by a straightforward belief: great ideas become unstoppable when built on teamwork, trust, and a shared vision.</p>
+        <p class="txt reveal">Friendship sits at the core of everything we do. Each founder brings distinct creative perspectives, operational strengths, and design instincts to the table—pushing us to experiment, refine, and build a brand identity that stands apart.</p>
+
+        <div class="grid g3" style="margin: 30px 0 34px;">
+          <div class="card founder reveal">
+            <div class="avatar">AO<img src="images/founder-abrar.jpg" alt="Abrar Olive" onerror="this.remove()"></div>
+            <h4>Abrar Olive</h4>
+            <span class="role">Co-Founder</span>
+          </div>
+          <div class="card founder reveal">
+            <div class="avatar">STM<img src="images/founder-mahin.jpg" alt="Shafi T Mahin" onerror="this.remove()"></div>
+            <h4>Shafi T Mahin</h4>
+            <span class="role">Co-Founder</span>
+          </div>
+          <div class="card founder reveal">
+            <div class="avatar">SMR<img src="images/founder-riyadh.jpg" alt="SM Riyadh" onerror="this.remove()"></div>
+            <h4>SM Riyadh</h4>
+            <span class="role">Co-Founder</span>
+          </div>
+        </div>
+
+        <p class="txt reveal">Together, we started DRIP KITS to bridge the gap between athletic heritage and contemporary street style. From custom-inspired sports jerseys to versatile everyday casuals, every piece we release is shaped by our hands-on commitment to self-expression, quality, and modern youth culture. As an independent, growing label, we treat every drop as a step forward—constantly learning, evolving, and raising our standards.</p>
+      </div>
+    </section>
+
+    <!-- WHAT WE DO -->
+    <section class="section">
+      <div class="wrap">
+        <span class="eyebrow">Our craft</span>
+        <h3 class="sec-title">What We Do</h3>
+        <p class="txt reveal">We create apparel engineered for both athletic energy and everyday lifestyle:</p>
+
+        <div class="grid g3" style="margin: 26px 0 26px;">
+          <div class="card reveal">
+            <span class="num">01</span>
+            <h4>Sports Jerseys</h4>
+            <p>Rooted in team spirit, football culture, and bold visual identity.</p>
+          </div>
+          <div class="card reveal">
+            <span class="num">02</span>
+            <h4>Everyday Casuals</h4>
+            <p>Modern silhouettes tailored for effortless daily comfort.</p>
+          </div>
+          <div class="card reveal">
+            <span class="num">03</span>
+            <h4>Distinctive Collections</h4>
+            <p>Curated designs that help you stand out without saying a word.</p>
+          </div>
+        </div>
+
+        <p class="txt reveal">Every garment is created with a single goal in mind: making sure you feel confident, comfortable, and authentic every time you put it on.</p>
+      </div>
+    </section>
+
+    <!-- MISSION & VISION -->
+    <section class="section">
+      <div class="wrap">
+        <span class="eyebrow">Where we are heading</span>
+        <h3 class="sec-title">Our Mission &amp; Vision</h3>
+
+        <div class="grid g2" style="margin-top: 26px;">
+          <div class="card mv reveal">
+            <span class="label">Our Mission</span>
+            <p>To craft distinctive, high-comfort sportswear and casual apparel that empowers individuals to express their personal style—balancing original design, dependable quality, and accessible pricing.</p>
+          </div>
+          <div class="card mv reveal">
+            <span class="label">Our Vision</span>
+            <p>To grow DRIP KITS into a recognized and trusted name in modern sportswear and lifestyle fashion, building an engaged community united by creativity, authenticity, and self-expression.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUALITY -->
+    <section class="section">
+      <div class="wrap">
+        <div class="quality reveal">
+          <span class="eyebrow">Made to last</span>
+          <h3 class="sec-title">Our Commitment to Quality</h3>
+          <p class="txt">Great design means nothing without great feel. We pay close attention to fabric selection, fit, print durability, and finishing details so every piece looks sharp and holds up to real-world wear. We actively listen to customer feedback and continuously refine our production to ensure every release is better than the last.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- WHY DRIP KITS -->
+    <section class="section">
+      <div class="wrap">
+        <span class="eyebrow">The difference</span>
+        <h3 class="sec-title">Why DRIP KITS?</h3>
+
+        <div class="grid g4" style="margin-top: 26px;">
+          <div class="card reveal">
+            <span class="num">01</span>
+            <h4>Original Aesthetic</h4>
+            <p>Bold, modern designs crafted with attention to detail.</p>
+          </div>
+          <div class="card reveal">
+            <span class="num">02</span>
+            <h4>Built for Comfort</h4>
+            <p>Fabrics and fits tailored for all-day wearability.</p>
+          </div>
+          <div class="card reveal">
+            <span class="num">03</span>
+            <h4>Sports-Driven DNA</h4>
+            <p>Authentic jersey craftsmanship blended with street-ready style.</p>
+          </div>
+          <div class="card reveal">
+            <span class="num">04</span>
+            <h4>Founder-Led Care</h4>
+            <p>Built personally by Abrar, Mahin, and Riyadh with transparency, trust, and genuine customer commitment.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- JOIN THE MOVEMENT -->
+    <section>
+      <div class="wrap">
+        <div class="join reveal">
+          <h3 class="sec-title">Join the Movement</h3>
+          <p class="txt">Thank you for stopping by and supporting our journey. Whether you are picking up your favorite jersey or exploring our latest casual drop, you are part of what drives DRIP KITS forward.</p>
+          <p class="txt strong">Explore our latest collections, find your style, and wear your vibe.</p>
+          <div class="btns">
+            <a class="btn-fill" href="jerseys.html">Explore Jerseys</a>
+            <a class="btn-line" href="index.html">Back to Home</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="site.js"></script>
+</body>
+</html>

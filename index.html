@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drip Kits</title>
+  <link id="favicon" rel="icon" href="data:,">
+  <style>
+    :root { --navy: #0F1C40; --white: #FFFEFE; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { font-family: Arial, Helvetica, sans-serif; margin: 0; background: var(--navy); color: var(--white); overflow-x: hidden; }
+
+    /* ===== Scroll progress bar ===== */
+    #progress { position: fixed; top: 0; left: 0; height: 3px; width: 0; background: var(--white); z-index: 100; }
+
+    /* ===== Navigation bar ===== */
+    header { position: sticky; top: 0; z-index: 50; background: rgba(15,28,64,.82);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      padding: 10px 28px; display: flex; justify-content: space-between; align-items: center; gap: 16px;
+      border-bottom: 1px solid rgba(255,254,254,.15); }
+    .logo { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--white); }
+    .logo img { height: 70px; width: auto; }
+    .logo h1 { margin: 0; font-size: 24px; letter-spacing: 4px; }
+
+    .nav { display: flex; align-items: center; gap: 12px; }
+    .nav-btn { display: inline-block; text-decoration: none; color: var(--white); background: transparent;
+      border: 1.5px solid var(--white); border-radius: 30px; padding: 9px 20px;
+      font-size: 13px; font-weight: bold; letter-spacing: 1.5px; text-transform: uppercase; cursor: pointer;
+      transition: background .35s, color .35s, transform .3s; }
+    .nav-btn:hover { background: var(--white); color: var(--navy); transform: translateY(-2px); }
+    .nav-btn:active { transform: scale(.96); }
+
+    /* ===== Cart badge (number of items in the cart) ===== */
+    .cart-count { display: inline-block; min-width: 20px; height: 20px; padding: 0 5px; margin-left: 8px; line-height: 20px;
+      border-radius: 20px; background: var(--white); color: var(--navy); font-size: 11px; text-align: center;
+      letter-spacing: 0; vertical-align: middle; }
+    .cart-count:empty { display: none; }
+    .nav-btn:hover .cart-count { background: var(--navy); color: var(--white); }
+
+    @media (min-width: 821px) and (max-width: 1180px) {
+      .nav { gap: 8px; }
+      .nav-btn { padding: 8px 13px; font-size: 12px; letter-spacing: 1px; }
+    }
+    @media (max-width: 820px) {
+      header { flex-direction: column; padding: 8px 12px 10px; gap: 8px; }
+      .logo img { height: 48px; }
+      .logo h1 { font-size: 20px; letter-spacing: 3px; }
+      .nav { gap: 8px; flex-wrap: wrap; justify-content: center; }
+      .nav-btn { padding: 7px 13px; font-size: 11px; letter-spacing: 1px; }
+    }
+
+    /* ===== Hero ===== */
+    .hero { height: 100vh; margin-top: -94px; padding-top: 94px; display: flex; align-items: center; justify-content: center;
+      text-align: center; background: radial-gradient(circle at 50% 40%, #1b2d63 0%, #0F1C40 65%); }
+    .hero-inner { will-change: transform, opacity; padding: 0 20px; }
+    .hero-logo { height: 190px; width: auto; margin-bottom: 20px; }
+    .hero h2 { font-size: clamp(34px, 7vw, 76px); margin: 0 0 14px; letter-spacing: -1px; line-height: 1.05; }
+    .hero p { font-size: clamp(16px, 2.2vw, 22px); margin: 0; opacity: .8; }
+    .scroll-hint { margin-top: 40px; font-size: 13px; letter-spacing: 3px; opacity: .6; animation: bounce 2s ease-in-out infinite; }
+    @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(10px); } }
+
+    /* ===== Tagline: typewriter ===== */
+    .statement { height: 100vh; display: flex; align-items: center; justify-content: center; padding: 0 24px; }
+    .statement-text { position: relative; max-width: 900px; text-align: center; font-size: clamp(36px, 7vw, 88px);
+      font-weight: bold; line-height: 1.12; letter-spacing: -1px; margin: 0; }
+    .statement-text .ghost { visibility: hidden; }
+    .statement-text .live { position: absolute; left: 0; top: 0; width: 100%; }
+    .cursor { display: inline-block; width: 5px; height: .85em; background: var(--white); margin-left: 6px;
+      vertical-align: -0.05em; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* ===== Story sections: one per jersey ===== */
+    .story { height: 320vh; position: relative; }
+    .story-sticky { position: sticky; top: 0; height: 100vh; padding-top: 90px; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; }
+
+    .bg-word { position: absolute; top: 50%; left: 50%; margin: 0; transform: translate(-50%, -60%);
+      font-size: 80px; font-weight: 900; letter-spacing: -.02em; white-space: nowrap; line-height: 1;
+      color: rgba(255,254,254,.13); opacity: 0; will-change: transform, opacity; user-select: none; }
+
+    .kit { position: relative; z-index: 1; height: min(52vh, 500px); max-width: 90%; object-fit: contain;
+      filter: drop-shadow(0 30px 30px rgba(0,0,0,.45)); will-change: transform, opacity; opacity: 0; }
+    .story-text { position: relative; z-index: 1; text-align: center; margin-top: 22px; opacity: 0; will-change: transform, opacity; padding: 0 16px; }
+    .story-text h3 { margin: 0 0 20px; font-size: clamp(26px, 4.5vw, 50px); letter-spacing: -1px; }
+    .cta { display: inline-block; background: var(--white); color: var(--navy); padding: 13px 34px; border-radius: 30px;
+      font-weight: bold; text-decoration: none; transition: transform .4s, box-shadow .4s; }
+    .cta:hover { transform: scale(1.08); box-shadow: 0 0 0 8px rgba(255,254,254,.2); }
+
+    /* ===== Image helper ===== */
+    img[data-kit]:not([src]) { visibility: hidden; }
+    .kit-missing { display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px;
+      border: 2px dashed rgba(255,254,254,.6); border-radius: 12px; font-size: 13px; line-height: 1.6;
+      word-break: break-all; width: min(100%, 420px); min-height: 180px; }
+    .kit.kit-missing { height: auto; width: min(90%, 420px); }
+
+    /* ===== All kits (hover float + click) ===== */
+    .all-title { text-align: center; font-size: clamp(28px, 5vw, 50px); margin: 60px 20px 0; letter-spacing: -1px; scroll-margin-top: 110px; }
+    .subtitle { text-align: center; opacity: .7; margin: 10px 20px 0; }
+    .showcase { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 28px; padding: 50px 20px 90px; max-width: 1100px; margin: auto; }
+    .jersey { display: block; text-decoration: none; color: var(--white); text-align: center;
+      background: rgba(255,254,254,.06); border: 1px solid rgba(255,254,254,.18);
+      border-radius: 18px; padding: 30px 16px 24px; cursor: pointer;
+      opacity: 0; transform: translateY(70px);
+      transition: opacity 1.2s ease, transform 1.2s ease, background .5s, border-color .5s; }
+    .jersey.show { opacity: 1; transform: translateY(0); }
+    .jersey:hover { background: rgba(255,254,254,.12); border-color: rgba(255,254,254,.6); }
+    .jersey-img { height: 280px; display: flex; align-items: center; justify-content: center; }
+    .jersey-img img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; filter: drop-shadow(0 8px 10px rgba(0,0,0,.35)); }
+    .jersey:hover .jersey-img { animation: floatUp 2s ease-in-out infinite; }
+    .jersey:hover .jersey-img img { filter: drop-shadow(0 28px 22px rgba(0,0,0,.5)); transition: filter .6s; }
+    @keyframes floatUp {
+      0%   { transform: translateY(0)     scale(1.05) rotate(-2deg); }
+      50%  { transform: translateY(-26px) scale(1.10) rotate(2deg); }
+      100% { transform: translateY(0)     scale(1.05) rotate(-2deg); }
+    }
+    .jersey h3 { margin: 18px 0 16px; font-size: 20px; }
+    .jersey .btn { display: inline-block; background: var(--white); color: var(--navy); padding: 10px 24px; border-radius: 30px; font-weight: bold; transition: transform .4s; }
+    .jersey:hover .btn { transform: scale(1.08); }
+
+    footer { text-align: center; padding: 34px 20px; background: #0a1330; }
+    footer img { height: 65px; width: auto; display: block; margin: 0 auto 10px; }
+    footer p { margin: 0; opacity: .85; }
+  </style>
+</head>
+<body>
+
+  <div id="progress"></div>
+
+  <header>
+    <a class="logo" href="index.html">
+      <img class="site-logo" alt="Drip Kits logo">
+      <h1>DRIP KITS</h1>
+    </a>
+    <nav class="nav">
+      <a class="nav-btn" href="#hero">Home</a>
+      <a class="nav-btn" href="jerseys.html">Jerseys</a>
+      <a class="nav-btn" href="clothes.html">Clothes</a>
+      <a class="nav-btn" href="pants.html">Pants</a>
+      <a class="nav-btn" href="caps.html">Caps</a>
+      <a class="nav-btn" href="cart.html">Cart<span class="cart-count"></span></a>
+      <a class="nav-btn" href="learn-more.html">Learn More</a>
+    </nav>
+  </header>
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-inner" id="heroInner">
+      <img class="site-logo hero-logo" alt="Drip Kits">
+      <h2>Your Favorite Club's 2nd Kit</h2>
+      <p>Best price, home delivery all over Bangladesh</p>
+      <div class="scroll-hint">SCROLL</div>
+    </div>
+  </section>
+
+  <!-- TAGLINE (typewriter) -->
+  <section class="statement" id="statement">
+    <p class="statement-text">
+      <span class="ghost">Wear The Drip, Feel The Kit</span>
+      <span class="live"><span id="typed"></span><span class="cursor"></span></span>
+    </p>
+  </section>
+
+  <!-- STORY 1: Real Madrid CF -->
+  <section class="story">
+    <div class="story-sticky">
+      <h2 class="bg-word">REAL MADRID CF</h2>
+      <img class="kit" data-kit="rma-2nd" alt="Real Madrid CF 2nd Kit">
+      <div class="story-text">
+        <h3>Real Madrid CF 2nd Kit</h3>
+        <a class="cta" href="order.html?p=rma-2nd">Order Now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORY 2: FC Barcelona -->
+  <section class="story">
+    <div class="story-sticky">
+      <h2 class="bg-word">FC BARCELONA</h2>
+      <img class="kit" data-kit="fcb-2nd" alt="FC Barcelona 2nd Kit">
+      <div class="story-text">
+        <h3>FC Barcelona 2nd Kit</h3>
+        <a class="cta" href="order.html?p=fcb-2nd">Order Now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORY 3: FC Bayern -->
+  <section class="story">
+    <div class="story-sticky">
+      <h2 class="bg-word">FC BAYERN</h2>
+      <img class="kit" data-kit="bayern-2nd" alt="FC Bayern 2nd Kit">
+      <div class="story-text">
+        <h3>FC Bayern 2nd Kit</h3>
+        <a class="cta" href="order.html?p=bayern-2nd">Order Now</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ALL KITS -->
+  <h2 class="all-title" id="kits">Choose Your Kit</h2>
+  <p class="subtitle">Hover over a jersey and click to place your order</p>
+
+  <section class="showcase" id="products">
+    <a class="jersey" href="order.html?p=rma-2nd">
+      <div class="jersey-img"><img data-kit="rma-2nd" alt="Real Madrid CF 2nd Kit"></div>
+      <h3>Real Madrid CF 2nd Kit</h3>
+      <span class="btn">Order Now</span>
+    </a>
+    <a class="jersey" href="order.html?p=fcb-2nd">
+      <div class="jersey-img"><img data-kit="fcb-2nd" alt="FC Barcelona 2nd Kit"></div>
+      <h3>FC Barcelona 2nd Kit</h3>
+      <span class="btn">Order Now</span>
+    </a>
+    <a class="jersey" href="order.html?p=bayern-2nd">
+      <div class="jersey-img"><img data-kit="bayern-2nd" alt="FC Bayern 2nd Kit"></div>
+      <h3>FC Bayern 2nd Kit</h3>
+      <span class="btn">Order Now</span>
+    </a>
+  </section>
+
+  <footer>
+    <img class="site-logo" alt="Drip Kits">
+    <p>© 2026 Drip Kits. All rights reserved.</p>
+  </footer>
+
+  <script>
+    /* ===== Smart jersey image loader (file name = key + "-front", e.g. rma-2nd-front.png) ===== */
+    const IMG_DIRS = ['images/', '', 'Images/', 'image/', 'img/'];
+    const IMG_EXTS = ['.png', '.PNG', '.jpg', '.jpeg', '.webp', '.png.png', '.jpg.jpg'];
+    const imgCache = {};
+
+    function kitCandidates(key) {
+      const base = key + '-front';
+      const names = [base, base.toUpperCase(), base.charAt(0).toUpperCase() + base.slice(1)];
+      const list = [];
+      IMG_DIRS.forEach(d => IMG_EXTS.forEach(e => names.forEach(n => list.push(d + n + e))));
+      return list;
+    }
+    function findKit(key) {
+      if (!imgCache[key]) {
+        imgCache[key] = new Promise(resolve => {
+          const list = kitCandidates(key);
+          let i = 0;
+          const probe = new Image();
+          probe.onload = () => resolve(list[i]);
+          probe.onerror = () => { i++; if (i < list.length) probe.src = list[i]; else resolve(null); };
+          probe.src = list[0];
+        });
+      }
+      return imgCache[key];
+    }
+    function showMissing(img, key) {
+      const box = document.createElement('div');
+      box.className = (img.className + ' kit-missing').trim();
+      const where = decodeURIComponent(location.href.replace(/[^\/]*$/, ''));
+      box.innerHTML = '<div><b>Image not found: images/' + key + '-front.png</b><br>' +
+        'Put it inside the "images" folder, next to this page.<br>' +
+        '<small>This page is opened from:<br>' + where + '</small></div>';
+      img.replaceWith(box);
+    }
+    document.querySelectorAll('img[data-kit]').forEach(img => {
+      findKit(img.dataset.kit).then(src => {
+        if (src) img.src = src; else showMissing(img, img.dataset.kit);
+      });
+    });
+
+    /* ===== Smart logo loader ===== */
+    const logoPaths = ['logo.png', 'images/logo.png', 'Logo.png', 'images/Logo.png', 'logo.PNG', 'images/logo.PNG', 'logo.jpg', 'images/logo.jpg', 'logo.jpeg', 'images/logo.jpeg', 'logo.webp', 'images/logo.webp'];
+    (function findLogo() {
+      let i = 0;
+      const probe = new Image();
+      probe.onload = function () {
+        document.querySelectorAll('.site-logo').forEach(img => img.src = probe.src);
+        document.getElementById('favicon').href = probe.src;
+      };
+      probe.onerror = function () {
+        i++;
+        if (i < logoPaths.length) { probe.src = logoPaths[i]; }
+        else { document.querySelectorAll('.site-logo').forEach(img => img.style.display = 'none'); }
+      };
+      probe.src = logoPaths[0];
+    })();
+
+    /* ===== Helpers ===== */
+    const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+    const ease = t => 1 - Math.pow(1 - t, 3);
+
+    /* ===== Typewriter tagline ===== */
+    const TAGLINE = 'Wear The Drip, Feel The Kit';
+    const TYPE_SPEED = 90; // milliseconds per letter (bigger = slower)
+    const typedEl = document.getElementById('typed');
+    let typeTimer = null;
+    let typing = false;
+
+    function startTyping() {
+      if (typing) return;
+      typing = true;
+      clearInterval(typeTimer);
+      typedEl.textContent = '';
+      let i = 0;
+      typeTimer = setInterval(() => {
+        i++;
+        typedEl.textContent = TAGLINE.slice(0, i);
+        if (i >= TAGLINE.length) clearInterval(typeTimer);
+      }, TYPE_SPEED);
+    }
+    function resetTyping() {
+      typing = false;
+      clearInterval(typeTimer);
+      typedEl.textContent = '';
+    }
+    new IntersectionObserver((entries) => {
+      entries.forEach(entry => entry.isIntersecting ? startTyping() : resetTyping());
+    }, { threshold: 0.6 }).observe(document.getElementById('statement'));
+
+    /* ===== Fit each big background name to the screen width ===== */
+    const FIT = 0.9; // the name fills 90% of the screen width
+    function fitBgWords() {
+      const vw = document.documentElement.clientWidth;
+      document.querySelectorAll('.bg-word').forEach(el => {
+        el.style.fontSize = '100px';
+        const w = el.offsetWidth;
+        if (w > 0) el.style.fontSize = (100 * vw * FIT / w) + 'px';
+      });
+    }
+    fitBgWords();
+    window.addEventListener('load', fitBgWords);
+    window.addEventListener('resize', fitBgWords);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitBgWords);
+
+    /* ===== Scroll animation ===== */
+    const progressBar = document.getElementById('progress');
+    const heroInner = document.getElementById('heroInner');
+    const stories = document.querySelectorAll('.story');
+
+    function update() {
+      const y = window.scrollY, vh = window.innerHeight;
+      const vw = document.documentElement.clientWidth;
+
+      // Progress bar
+      const total = document.documentElement.scrollHeight - vh;
+      progressBar.style.width = (total > 0 ? (y / total) * 100 : 0) + '%';
+
+      // Hero shrinks and fades
+      const hp = clamp(y / (vh * 0.9));
+      heroInner.style.transform = 'translateY(' + (hp * 70) + 'px) scale(' + (1 - hp * 0.25) + ')';
+      heroInner.style.opacity = 1 - hp * 1.3;
+
+      // Jersey stories (one after another)
+      stories.forEach(story => {
+        const r = story.getBoundingClientRect();
+        const p = clamp(-r.top / (r.height - vh));   // 0 -> 1 across this section
+
+        const kit  = story.querySelector('.kit');
+        const text = story.querySelector('.story-text');
+        const bg   = story.querySelector('.bg-word');
+
+        // STEP 1 (0% - 30%): big name slides in from the right and settles in the center
+        const bp = ease(clamp(p / 0.30));
+        // STEP 2 (22% - 55%): jersey grows in
+        const kp = ease(clamp((p - 0.22) / 0.33));
+        // STEP 3 (55% - 70%): name and button appear
+        const tp = clamp((p - 0.55) / 0.15);
+        // STEP 4 (70% - 88%): everything stays still
+        // STEP 5 (88% - 100%): everything fades out, next club comes
+        const exit = clamp((p - 0.88) / 0.12);
+
+        bg.style.opacity = bp * (1 - exit);
+        bg.style.transform = 'translate(calc(-50% + ' + ((1 - bp) * vw * 0.7) + 'px), -60%)';
+
+        kit.style.opacity = clamp((p - 0.22) / 0.12) * (1 - exit);
+        kit.style.transform = 'translateY(' + ((1 - kp) * 140 - exit * 50) + 'px) scale(' + (0.5 + 0.55 * kp - exit * 0.1) + ') rotate(' + ((1 - kp) * -12) + 'deg)';
+
+        text.style.opacity = tp * (1 - exit);
+        text.style.transform = 'translateY(' + ((1 - tp) * 50) + 'px)';
+      });
+    }
+
+    let ticking = false;
+    function onScroll() {
+      if (!ticking) {
+        requestAnimationFrame(() => { update(); ticking = false; });
+        ticking = true;
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', update);
+    window.addEventListener('load', update);
+    update();
+
+    /* ===== Reveal cards in "Choose Your Kit" ===== */
+    const items = document.querySelectorAll('.jersey');
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry, i) => {
+        if (entry.isIntersecting) {
+          setTimeout(() => entry.target.classList.add('show'), i * 250);
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
+    items.forEach(el => observer.observe(el));
+  </script>
+
+  <!-- Cart count in the navigation bar -->
+  <script src="site.js"></script>
+</body>
+</html>

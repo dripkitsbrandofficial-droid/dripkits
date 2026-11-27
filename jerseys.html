@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jerseys | Drip Kits</title>
+  <link id="favicon" rel="icon" href="data:,">
+  <script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+  <style>
+    /* ===== Arc stage ===== */
+    .stage { position: relative; height: 620px; perspective: 1400px; overflow: hidden; touch-action: pan-y;
+      cursor: grab; user-select: none; -webkit-user-select: none;
+      background: radial-gradient(ellipse at 50% 30%, #22366f 0%, #0F1C40 68%); }
+    .stage.dragging { cursor: grabbing; }
+    .stage::after { content: ""; position: absolute; left: 50%; bottom: 36px; width: min(640px, 80vw); height: 64px;
+      transform: translateX(-50%); background: radial-gradient(ellipse at center, rgba(0,0,0,.5) 0%, rgba(0,0,0,0) 70%);
+      pointer-events: none; }
+    .bgtext { position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%); margin: 0; z-index: 0;
+      font-size: clamp(60px, 15vw, 210px); font-weight: 900; letter-spacing: -.02em; white-space: nowrap; line-height: 1;
+      color: rgba(255,254,254,.07); pointer-events: none; }
+
+    .arc-item { position: absolute; left: 50%; top: 46%; width: clamp(130px, 22vw, 300px); will-change: transform, opacity;
+      cursor: pointer; }
+    .arc-card { transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+    .arc-item:hover .arc-card { transform: translateY(-12px); }
+    .arc-item.center .arc-card { animation: bob 3.2s ease-in-out infinite; }
+    @keyframes bob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+    .arc-card img { display: block; width: 100%; height: auto; max-height: 50vh; object-fit: contain;
+      filter: drop-shadow(0 20px 20px rgba(0,0,0,.45)); pointer-events: none; -webkit-user-drag: none; }
+    .arc-card img:not([src]) { visibility: hidden; }
+    .kit-missing { display: flex; align-items: center; justify-content: center; text-align: center; padding: 10px;
+      border: 2px dashed rgba(255,254,254,.6); border-radius: 12px; font-size: 11px; line-height: 1.5;
+      word-break: break-all; width: 100%; min-height: 200px; }
+
+    /* ===== Arrows ===== */
+    .arrow { position: absolute; top: 46%; z-index: 300; width: 52px; height: 52px; margin-top: -26px; border-radius: 50%;
+      background: rgba(15,28,64,.6); color: var(--white); border: 1.5px solid var(--white); font-size: 26px; line-height: 1;
+      cursor: pointer; transition: background .3s, color .3s, transform .3s; }
+    .arrow:hover { background: var(--white); color: var(--navy); transform: scale(1.1); }
+    .arrow.prev { left: 18px; }
+    .arrow.next { right: 18px; }
+
+    /* ===== Info under the stage (name only, no price) ===== */
+    .info { text-align: center; padding: 8px 16px 70px; }
+    .info h3 { margin: 0 0 10px; font-size: clamp(22px, 3.4vw, 34px); letter-spacing: -.5px; }
+    .oos { display: none; margin: 0 0 12px; padding: 6px 18px; border-radius: 30px; background: #c62828; color: #fff;
+      font-weight: bold; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; }
+    .info .tip { margin: 12px 0 0; opacity: .6; font-size: 14px; }
+
+    /* ===== Product details popup ===== */
+    .modal { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center;
+      background: rgba(5,10,28,.8); opacity: 0; pointer-events: none; transition: opacity .4s; padding: 16px; }
+    .modal.open { opacity: 1; pointer-events: auto; }
+    .sheet { position: relative; width: min(900px, 100%); max-height: 92vh; overflow: auto; display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--white); color: var(--navy); border-radius: 22px;
+      transform: translateY(40px) scale(.96); transition: transform .5s cubic-bezier(.2,.8,.2,1); }
+    .modal.open .sheet { transform: none; }
+
+    .sheet-img { position: relative; background: radial-gradient(circle at 50% 40%, #eef1f9, #cfd8ee); border-radius: 22px 0 0 22px;
+      display: flex; align-items: center; justify-content: center; padding: 30px; min-height: 320px; }
+    .sheet-img img { width: 100%; max-height: 420px; object-fit: contain; filter: drop-shadow(0 18px 18px rgba(15,28,64,.35));
+      animation: bob 3s ease-in-out infinite; }
+
+    model-viewer { display: none; width: 100%; height: min(440px, 58vh); background: transparent; --poster-color: transparent; outline: none; }
+    .drag-hint { display: none; position: absolute; bottom: 10px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: .6; pointer-events: none; }
+    .sheet-img.has3d { padding: 10px; }
+    .sheet-img.has3d model-viewer { display: block; }
+    .sheet-img.has3d #mImg { display: none; }
+    .sheet-img.has3d .drag-hint { display: block; }
+
+    .sheet-info { padding: 36px 32px 30px; }
+    .sheet-info h2 { margin: 0 0 8px; font-size: clamp(24px, 3.4vw, 32px); letter-spacing: -.5px; }
+    .p-price { font-size: 24px; font-weight: bold; margin: 0 0 12px; min-height: 30px; }
+    .p-price.muted { font-size: 15px; font-weight: normal; opacity: .6; }
+    .sold-box { display: none; background: #fdecea; color: #c62828; border: 2px solid #c62828; border-radius: 12px;
+      font-weight: bold; text-align: center; padding: 10px; margin-bottom: 12px; letter-spacing: 1px; text-transform: uppercase; }
+    .sheet.soldout .sold-box { display: block; }
+    .sheet.soldout .rows, .sheet.soldout .btn-row { opacity: .4; pointer-events: none; }
+
+    .rows { list-style: none; padding: 0; margin: 0 0 12px; }
+    .rows li { padding: 11px 0; border-bottom: 1px solid #dbe1ef; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+    .rows li b { min-width: 76px; }
+
+    /* selectable buttons (Type, Size) */
+    .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+    .opt { background: transparent; color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; padding: 7px 15px;
+      font-weight: bold; font-size: 14px; font-family: inherit; cursor: pointer; transition: background .25s, color .25s, transform .2s; }
+    .opt:hover { background: #e6eaf5; }
+    .opt.on { background: var(--navy); color: var(--white); }
+    .opt:active { transform: scale(.95); }
+
+    /* quantity dropdown */
+    .qty-select { padding: 9px 14px; border: 2px solid var(--navy); border-radius: 10px; font-size: 15px; font-weight: bold;
+      font-family: inherit; color: var(--navy); background: #fff; cursor: pointer; min-width: 90px; }
+    .qty-select:focus { outline: none; box-shadow: 0 0 0 3px rgba(15,28,64,.2); }
+
+    .total-line { font-size: 20px; font-weight: bold; margin: 6px 0 4px; }
+    .total-line .calc { display: block; font-size: 13px; font-weight: normal; opacity: .65; margin-top: 2px; }
+    .err { color: #c62828; font-weight: bold; font-size: 14px; min-height: 20px; margin: 0 0 8px; }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .pbtn { display: block; width: 100%; text-align: center; padding: 14px 8px; border-radius: 12px; font-weight: bold; font-size: 16px;
+      font-family: inherit; cursor: pointer; border: 2px solid var(--navy); transition: background .3s, color .3s, transform .3s; }
+    .pbtn.fill { background: var(--navy); color: var(--white); }
+    .pbtn.fill:hover { background: #1b2d63; transform: scale(1.02); }
+    .pbtn.line { background: transparent; color: var(--navy); }
+    .pbtn.line:hover { background: var(--navy); color: var(--white); transform: scale(1.02); }
+
+    .close { position: absolute; top: 12px; right: 14px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0;
+      background: var(--navy); color: var(--white); font-size: 22px; line-height: 1; cursor: pointer; transition: transform .3s; }
+    .close:hover { transform: rotate(90deg) scale(1.1); }
+
+    /* ===== "Added to cart" message ===== */
+    #toast { position: fixed; left: 50%; bottom: 30px; transform: translate(-50%, 30px); z-index: 600; display: flex; gap: 16px;
+      align-items: center; white-space: nowrap; background: var(--white); color: var(--navy); font-weight: bold;
+      padding: 13px 24px; border-radius: 30px; box-shadow: 0 10px 30px rgba(0,0,0,.4);
+      opacity: 0; pointer-events: none; transition: opacity .4s, transform .4s; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+    #toast a { color: var(--navy); }
+
+    @media (max-width: 760px) {
+      .stage { height: 520px; }
+      .arrow { width: 44px; height: 44px; font-size: 22px; margin-top: -22px; }
+      .arrow.prev { left: 6px; }
+      .arrow.next { right: 6px; }
+      .sheet { grid-template-columns: 1fr; }
+      .sheet-img { border-radius: 22px 22px 0 0; min-height: 240px; padding: 22px; }
+      .sheet-img img { max-height: 260px; }
+      model-viewer { height: 320px; }
+      .sheet-info { padding: 24px 20px 22px; }
+    }
+  </style>
+</head>
+<body data-page="jerseys">
+
+  <main>
+    <section class="page-hero">
+      <h2>Jerseys</h2>
+      <p>Roll, slide or drag to browse</p>
+    </section>
+
+    <section class="stage" id="stage">
+      <h2 class="bgtext">FEEL THE KIT</h2>
+      <button class="arrow prev" id="prev" aria-label="Previous">&#8249;</button>
+      <button class="arrow next" id="next" aria-label="Next">&#8250;</button>
+    </section>
+
+    <div class="info">
+      <h3 id="infoName"></h3>
+      <span class="oos" id="infoOos">Out Of Stock</span>
+      <p class="tip">Click a jersey to bring it to the center. Click the center jersey to see the details and price.</p>
+    </div>
+  </main>
+
+  <!-- Product details popup -->
+  <div class="modal" id="modal">
+    <div class="sheet" id="sheet">
+      <button class="close" id="closeBtn" aria-label="Close">&times;</button>
+      <div class="sheet-img" id="mImgBox">
+        <img id="mImg" alt="">
+        <model-viewer id="mModel" camera-controls auto-rotate auto-rotate-delay="0" rotation-per-second="28deg"
+          shadow-intensity="1" exposure="1.1" touch-action="pan-y" interaction-prompt="none" alt="3D jersey"></model-viewer>
+        <span class="drag-hint">Drag to rotate in 3D</span>
+      </div>
+      <div class="sheet-info">
+        <h2 id="mName"></h2>
+        <p class="p-price muted" id="mPrice"></p>
+        <div class="sold-box">Out Of Stock</div>
+        <ul class="rows">
+          <li><b>Type</b><div class="opts" id="mTypes"></div></li>
+          <li><b>Size</b><div class="opts" id="mSizes"></div></li>
+          <li><b>Quantity</b><select class="qty-select" id="mQty"></select></li>
+          <li><b>Delivery</b><span>Home delivery all over Bangladesh</span></li>
+        </ul>
+        <p class="total-line" id="mTotalLine" style="display:none;">Total: <span id="mTotal"></span> BDT<span class="calc" id="mCalc"></span></p>
+        <p class="err" id="mErr"></p>
+        <div class="btn-row">
+          <button type="button" class="pbtn fill" id="mOrder">Order Now</button>
+          <button type="button" class="pbtn line" id="mCart">Add to Cart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"><span id="toastMsg">Added to cart</span><a href="cart.html">View Cart</a></div>
+
+  <script src="site.js"></script>
+  <script>
+    /* ===== Products (shown in this order) =====
+       Picture for each key = images/<key>-front.png   (example: images/rma-1st-front.png)
+       Optional 3D model   = models/<key>.glb           (example: models/rma-1st.glb)
+       stock: false  ->  shows "Out Of Stock"                                                       */
+    const PRODUCTS = [
+      { key: 'rma-1st',    name: 'Real Madrid CF 1st Kit',       stock: true  },
+      { key: 'rma-2nd',    name: 'Real Madrid CF 2nd Kit',       stock: true  },
+      { key: 'fcb-1st',    name: 'FC Barcelona 1st Kit',         stock: true  },
+      { key: 'fcb-2nd',    name: 'FC Barcelona 2nd Kit',         stock: true  },
+      { key: 'bayern-1st', name: 'FC Bayern 1st Kit',            stock: false },
+      { key: 'bayern-2nd', name: 'FC Bayern 2nd Kit',            stock: true  },
+      { key: 'psg-1st',    name: 'Paris Saint-Germain 1st Kit',  stock: true  },
+      { key: 'psg-2nd',    name: 'Paris Saint-Germain 2nd Kit',  stock: false }
+    ];
+    const TYPES = ['Embroidered', 'Silicon'];      // prices are set in site.js (DRIP.PRICES)
+    const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+    const MODEL_DIR = 'models/';
+    const n = PRODUCTS.length;
+
+    /* ===== Build the arc items ===== */
+    const stage = document.getElementById('stage');
+    PRODUCTS.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'arc-item';
+      el.innerHTML = '<div class="arc-card"><img data-kit="' + p.key + '" alt="' + p.name + '" draggable="false"></div>';
+      stage.appendChild(el);
+    });
+    const items = Array.from(document.querySelectorAll('.arc-item'));
+
+    /* ===== Smart jersey image loader ===== */
+    const IMG_DIRS = ['images/', '', 'Images/', 'image/', 'img/'];
+    const IMG_EXTS = ['.png', '.PNG', '.jpg', '.jpeg', '.webp', '.png.png', '.jpg.jpg'];
+    const srcs = {};
+
+    function kitCandidates(key) {
+      const base = key + '-front';
+      const names = [base, base.toUpperCase(), base.charAt(0).toUpperCase() + base.slice(1)];
+      const list = [];
+      IMG_DIRS.forEach(d => IMG_EXTS.forEach(e => names.forEach(nm => list.push(d + nm + e))));
+      return list;
+    }
+    function findKit(key) {
+      return new Promise(resolve => {
+        const list = kitCandidates(key);
+        let i = 0;
+        const probe = new Image();
+        probe.onload = () => resolve(list[i]);
+        probe.onerror = () => { i++; if (i < list.length) probe.src = list[i]; else resolve(null); };
+        probe.src = list[0];
+      });
+    }
+    function showMissing(img, key) {
+      const box = document.createElement('div');
+      box.className = 'kit-missing';
+      const where = decodeURIComponent(location.href.replace(/[^\/]*$/, ''));
+      box.innerHTML = '<div><b>Image not found: images/' + key + '-front.png</b><br>' +
+        'Put it inside the "images" folder.<br><small>Page opened from:<br>' + where + '</small></div>';
+      img.replaceWith(box);
+    }
+    document.querySelectorAll('img[data-kit]').forEach(img => {
+      findKit(img.dataset.kit).then(src => {
+        if (src) { srcs[img.dataset.kit] = src; img.src = src; }
+        else showMissing(img, img.dataset.kit);
+      });
+    });
+
+    /* ===== Check which 3D models exist ===== */
+    const has3d = {};
+    PRODUCTS.forEach(p => {
+      fetch(MODEL_DIR + p.key + '.glb', { method: 'HEAD' })
+        .then(r => { has3d[p.key] = r.ok; })
+        .catch(() => { has3d[p.key] = false; });
+    });
+
+    /* ===== Rolling arc carousel ===== */
+    const VISIBLE = Math.min(2.5, n / 2);
+    const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+    let pos = 1.4, target = 0, raf = null, spacing = 300;
+
+    function wrapOffset(i, p) { return ((i - p + n / 2) % n + n) % n - n / 2; }
+    function measure() {
+      spacing = Math.min(stage.clientWidth * (n <= 3 ? 0.32 : 0.2), n <= 3 ? 430 : 300);
+    }
+    const CURVE = n <= 3 ? 55 : 38;
+    let lastNearest = -1;
+    function layout() {
+      items.forEach((el, i) => {
+        const o = wrapOffset(i, pos), a = Math.abs(o);
+        const x = o * spacing, y = o * o * CURVE, z = -a * 170;
+        const rz = o * 7, ry = -o * 24, sc = 1.12 - Math.min(a, 2.5) * 0.2;
+        const op = clamp((VISIBLE - a) / 0.5, 0, 1) * (1 - Math.min(a, VISIBLE - 0.5) * 0.2);
+        el.style.transform = 'translate(-50%,-50%) translate3d(' + x + 'px,' + y + 'px,' + z + 'px) rotateZ(' + rz + 'deg) rotateY(' + ry + 'deg) scale(' + sc + ')';
+        el.style.opacity = op;
+        el.style.zIndex = Math.round(100 - a * 10);
+        el.style.pointerEvents = op < 0.05 ? 'none' : 'auto';
+        el.classList.toggle('center', a < 0.5);
+      });
+      const nearest = ((Math.round(pos) % n) + n) % n;
+      if (nearest !== lastNearest) {
+        lastNearest = nearest;
+        document.getElementById('infoName').textContent = PRODUCTS[nearest].name;
+        document.getElementById('infoOos').style.display = PRODUCTS[nearest].stock ? 'none' : 'inline-block';
+      }
+    }
+    function step() {
+      pos += (target - pos) * 0.13;
+      if (Math.abs(target - pos) < 0.0005) { pos = target; layout(); raf = null; return; }
+      layout();
+      raf = requestAnimationFrame(step);
+    }
+    function kick() { if (!raf) raf = requestAnimationFrame(step); }
+    function roll(d) { target = Math.round(target) + d; kick(); }
+
+    document.getElementById('next').addEventListener('click', () => roll(1));
+    document.getElementById('prev').addEventListener('click', () => roll(-1));
+    document.addEventListener('keydown', e => {
+      if (modal.classList.contains('open')) { if (e.key === 'Escape') closeModal(); return; }
+      if (e.key === 'ArrowRight') roll(1);
+      if (e.key === 'ArrowLeft') roll(-1);
+    });
+
+    let lastWheel = 0;
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      const now = Date.now();
+      if (now - lastWheel < 300) return;
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      if (Math.abs(d) < 4) return;
+      lastWheel = now;
+      roll(d > 0 ? 1 : -1);
+    }, { passive: false });
+
+    let dragging = false, moved = false, startX = 0, startPos = 0, justDragged = false;
+    stage.addEventListener('pointerdown', e => {
+      if (e.target.closest('.arrow')) return;
+      dragging = true; moved = false; startX = e.clientX; startPos = pos;
+    });
+    window.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      if (!moved && Math.abs(dx) > 8) { moved = true; stage.classList.add('dragging'); }
+      if (moved) { pos = startPos - dx / spacing; target = pos; layout(); }
+    });
+    window.addEventListener('pointerup', () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('dragging');
+      if (moved) {
+        justDragged = true;
+        setTimeout(() => { justDragged = false; }, 80);
+        target = Math.round(pos);
+        kick();
+      }
+    });
+
+    items.forEach((el, i) => el.addEventListener('click', () => {
+      if (justDragged) return;
+      const o = wrapOffset(i, pos);
+      if (Math.abs(o) < 0.5) openModal(PRODUCTS[i].key);
+      else { target = Math.round(pos) + Math.round(o); kick(); }
+    }));
+
+    window.addEventListener('resize', () => { measure(); layout(); });
+    measure();
+    target = 0;
+    layout();
+    kick();
+
+    /* ===== Details popup: Type, Size, Quantity, Price ===== */
+    const modal = document.getElementById('modal');
+    const sheet = document.getElementById('sheet');
+    const mImgBox = document.getElementById('mImgBox');
+    const mModel = document.getElementById('mModel');
+    const mTypes = document.getElementById('mTypes');
+    const mSizes = document.getElementById('mSizes');
+    const mQty = document.getElementById('mQty');
+    const mErr = document.getElementById('mErr');
+    const mPrice = document.getElementById('mPrice');
+    const mTotalLine = document.getElementById('mTotalLine');
+    const mTotal = document.getElementById('mTotal');
+    const mCalc = document.getElementById('mCalc');
+    const sel = { type: null, size: null, qty: 1 };
+    let current = null;
+
+    function buildOpts(box, list) {
+      box.innerHTML = list.map(v => '<button type="button" class="opt" data-v="' + v + '">' + v + '</button>').join('');
+    }
+    buildOpts(mTypes, TYPES);
+    buildOpts(mSizes, SIZES);
+    mQty.innerHTML = Array.from({ length: 10 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
+
+    /* the price appears only after a Type is chosen */
+    function updatePrice() {
+      if (!sel.type) {
+        mPrice.textContent = 'Select a Type to see the price';
+        mPrice.classList.add('muted');
+        mTotalLine.style.display = 'none';
+        return;
+      }
+      const unit = DRIP.PRICES[sel.type];
+      mPrice.textContent = unit + ' BDT (per piece)';
+      mPrice.classList.remove('muted');
+      mTotal.textContent = unit * sel.qty;
+      mCalc.textContent = sel.qty > 1 ? unit + ' BDT × ' + sel.qty : '';
+      mTotalLine.style.display = 'block';
+    }
+
+    function wireOpts(box, field) {
+      box.addEventListener('click', e => {
+        const b = e.target.closest('.opt');
+        if (!b) return;
+        box.querySelectorAll('.opt').forEach(x => x.classList.toggle('on', x === b));
+        sel[field] = b.dataset.v;
+        mErr.textContent = '';
+        updatePrice();
+      });
+    }
+    wireOpts(mTypes, 'type');
+    wireOpts(mSizes, 'size');
+    mQty.addEventListener('change', () => { sel.qty = parseInt(mQty.value, 10); updatePrice(); });
+
+    function validate() {
+      if (!current.stock) { mErr.textContent = 'Sorry, this jersey is out of stock.'; return false; }
+      if (!sel.type) { mErr.textContent = 'Please select a Type (Embroidered or Silicon).'; return false; }
+      if (!sel.size) { mErr.textContent = 'Please select a Size.'; return false; }
+      return true;
+    }
+
+    document.getElementById('mOrder').addEventListener('click', () => {
+      if (!validate()) return;
+      location.href = 'order.html?p=' + current.key + '&type=' + encodeURIComponent(sel.type) + '&size=' + sel.size + '&qty=' + sel.qty;
+    });
+    document.getElementById('mCart').addEventListener('click', () => {
+      if (!validate()) return;
+      DRIP.cart.add({ key: current.key, name: current.name, type: sel.type, size: sel.size, qty: sel.qty });
+      closeModal();
+      showToast('Added to cart');
+    });
+
+    /* toast */
+    const toast = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 3500);
+    }
+
+    function openModal(key) {
+      current = PRODUCTS.find(x => x.key === key);
+      sel.type = null; sel.size = null; sel.qty = 1;
+      mTypes.querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
+      mSizes.querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
+      mQty.value = '1';
+      mErr.textContent = '';
+      sheet.classList.toggle('soldout', !current.stock);
+      updatePrice();
+      if (!current.stock) { mPrice.textContent = ''; mTotalLine.style.display = 'none'; }
+
+      document.getElementById('mName').textContent = current.name;
+
+      const img = document.getElementById('mImg');
+      img.alt = current.name;
+      if (srcs[key]) img.src = srcs[key];
+
+      if (has3d[key]) {
+        mModel.setAttribute('src', MODEL_DIR + key + '.glb');
+        mModel.setAttribute('alt', current.name + ' 3D model');
+        mImgBox.classList.add('has3d');
+      } else {
+        mImgBox.classList.remove('has3d');
+      }
+      modal.classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+    function closeModal() {
+      modal.classList.remove('open');
+      document.body.style.overflow = '';
+    }
+    document.getElementById('closeBtn').addEventListener('click', closeModal);
+    modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+  </script>
+</body>
+</html>
