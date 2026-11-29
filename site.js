@@ -1,16 +1,24 @@
 (function () {
-  /* ===== Settings ===== */
-  const WHATSAPP_NUMBER = '8801XXXXXXXXX';   // 880 + your number without the first 0 (not used for orders any more)
+  /* ===================== SETTINGS ===================== */
+  const WHATSAPP_NUMBER = '8801XXXXXXXXX';   // (not used for orders any more)
   const CART_KEY = 'dripKitsCart';
 
-  /* Paste your Web3Forms Access Key here (orders are emailed to dripkitsbrandofficial@gmail.com) */
-  const ORDER_ACCESS_KEY = 'PASTE_YOUR_WEB3FORMS_ACCESS_KEY_HERE';
+  /* ---- 1) Telegram notification (instant message on your phone) ----
+     Paste your Bot Token (from @BotFather) between the quotes on the first line.
+     The Chat ID is already filled in. */
+  const TELEGRAM_BOT_TOKEN = 'এখানে-আপনার-BOT-TOKEN-বসান';
+  const TELEGRAM_CHAT_ID = '9095592741';
+
+  /* ---- 2) Email through Web3Forms (optional, leave empty if not used) ---- */
+  const ORDER_ACCESS_KEY = '';
+  const OWNER_EMAIL = 'dripkitsbrandofficial@gmail.com';   // used only if neither Telegram nor an Access Key is set
 
   /* ===== Prices per piece, by Type (change prices here, they change everywhere) ===== */
   const PRICES = { 'Embroidered': 300, 'Silicon': 450 };
 
   /* ===== Delivery charge, added once per order ===== */
   const DELIVERY = { 'Inside Chattogram': 60, 'Outside Chattogram': 130 };
+  /* ===================================================== */
 
   /* ===== Cart helpers (shared by every page) ===== */
   let memoryCart = [];
@@ -20,7 +28,6 @@
       const v = JSON.parse(localStorage.getItem(CART_KEY));
       cart = Array.isArray(v) ? v : [];
     } catch (e) { cart = memoryCart; }
-    // always use the current price for the item's type
     cart.forEach(function (it) { if (PRICES[it.type]) it.price = PRICES[it.type]; });
     return cart;
   }
@@ -66,19 +73,75 @@
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
-  /* Sends the order details to your email through Web3Forms */
-  function sendOrder(fields, subject) {
-    if (!ORDER_ACCESS_KEY || ORDER_ACCESS_KEY.indexOf('PASTE_') === 0) {
-      return Promise.reject(new Error('NOT_CONFIGURED'));
-    }
-    const payload = Object.assign({ access_key: ORDER_ACCESS_KEY, subject: subject, from_name: 'Drip Kits Website' }, fields);
+
+  /* ----- channel 1: Telegram ----- */
+  function viaTelegram(token, chatId, subject, fields) {
+    const lines = ['🛒 ' + subject, ''];
+    Object.keys(fields).forEach(function (k) { lines.push(k + ': ' + fields[k]); });
+    return fetch('https://api.telegram.org/bot' + token + '/sendMessage', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text: lines.join('\n') })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d.ok) throw new Error(d.description || 'Telegram failed');
+      return d;
+    });
+  }
+
+  /* ----- channel 2: email through Web3Forms ----- */
+  function viaWeb3Forms(key, subject, fields) {
+    const payload = Object.assign({ access_key: key, subject: subject, from_name: 'Drip Kits Website' }, fields);
     return fetch('https://api.web3forms.com/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
       body: JSON.stringify(payload)
     }).then(function (r) { return r.json(); }).then(function (d) {
-      if (!d.success) throw new Error(d.message || 'SEND_FAILED');
+      if (!d.success) throw new Error(d.message || 'Web3Forms failed');
       return d;
+    });
+  }
+
+  /* ----- channel 3 (only if nothing else is set): email through FormSubmit ----- */
+  function viaFormSubmit(subject, fields) {
+    const payload = Object.assign({ _subject: subject, _template: 'table', _captcha: 'false' }, fields);
+    return fetch('https://formsubmit.co/ajax/' + OWNER_EMAIL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      const ok = (d.success === true || d.success === 'true');
+      if (!ok) throw new Error(d.message || 'FormSubmit failed');
+      if (/activat/i.test(String(d.message || ''))) throw new Error('NEEDS_ACTIVATION');
+      return d;
+    });
+  }
+
+  /* Sends the order to every channel that is set up. It counts as sent if at least one channel worked. */
+  function sendOrder(fields, subject) {
+    let tgToken = String(TELEGRAM_BOT_TOKEN || '').trim();
+    const tgChat = String(TELEGRAM_CHAT_ID || '').trim();
+    const w3Key = String(ORDER_ACCESS_KEY || '').trim();
+
+    if (tgToken.indexOf('এখানে') === 0) tgToken = '';       // the Token has not been pasted yet
+    const useTG = !!(tgToken && tgChat);
+    const useW3 = !!w3Key;
+
+    const jobs = [];
+    if (useTG) jobs.push(['Telegram', viaTelegram(tgToken, tgChat, subject, fields)]);
+    if (useW3) jobs.push(['Email', viaWeb3Forms(w3Key, subject, fields)]);
+    if (!useTG && !useW3) jobs.push(['Email', viaFormSubmit(subject, fields)]);
+
+    return Promise.allSettled(jobs.map(function (j) { return j[1]; })).then(function (results) {
+      const worked = results.some(function (r) { return r.status === 'fulfilled'; });
+      results.forEach(function (r, i) {
+        if (r.status === 'rejected') console.warn(jobs[i][0] + ' failed:', r.reason);
+      });
+      if (worked) return true;
+      const first = results[0].reason;
+      if (first && first.message === 'NEEDS_ACTIVATION') throw first;
+      throw new Error(results.map(function (r, i) {
+        return jobs[i][0] + ': ' + ((r.reason && r.reason.message) || r.reason);
+      }).join(' | '));
     });
   }
 
@@ -164,7 +227,7 @@ footer p { margin: 0; opacity: .85; }
   const styleEl = document.createElement('style');
   styleEl.id = 'drip-site-css';
   styleEl.textContent = css;
-  document.head.insertBefore(styleEl, document.head.firstChild);   // first, so each page's own styles can override it
+  document.head.insertBefore(styleEl, document.head.firstChild);
 
   /* ===== Navigation links (change here once, it changes on every page) ===== */
   const links = [
