@@ -34,6 +34,7 @@
     .summary h3 { margin: 0 0 14px; font-size: 22px; }
     .sline { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid #dbe1ef; font-size: 15px; }
     .sline.big { font-size: 20px; font-weight: bold; border-bottom: 0; margin-bottom: 4px; }
+    .sline.disc { color: #1b7f3b; font-weight: bold; }
     .summary label { display: block; font-weight: bold; margin: 12px 0 6px; font-size: 14px; }
     .summary input, .summary textarea { width: 100%; padding: 11px; border: 2px solid #cfd6e6; border-radius: 8px;
       font-size: 15px; font-family: inherit; color: var(--navy); background: #fff; }
@@ -47,7 +48,23 @@
     .opt.on { background: var(--navy); color: var(--white); }
     .opt:active { transform: scale(.95); }
 
-    .err { color: #c62828; font-weight: bold; font-size: 14px; min-height: 20px; margin: 10px 0 0; }
+    /* coupon */
+    .coupon-box { margin-top: 6px; padding: 14px; border: 2px dashed #b9c3dc; border-radius: 12px; background: #f6f8fd; }
+    .coupon-box label { margin-top: 0; }
+    .coupon-row { display: flex; gap: 8px; }
+    .coupon-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 1.5px; font-weight: bold; }
+    .coupon-row input:disabled { background: #eef1f8; }
+    .apply { background: var(--navy); color: var(--white); border: 0; border-radius: 8px; padding: 0 20px; font-weight: bold;
+      font-size: 14px; font-family: inherit; cursor: pointer; transition: background .3s, transform .2s; }
+    .apply:hover { background: #1b2d63; }
+    .apply:active { transform: scale(.96); }
+    .apply.remove { background: transparent; color: var(--navy); border: 2px solid var(--navy); }
+    .apply.remove:hover { background: var(--navy); color: var(--white); }
+    .cmsg { min-height: 18px; margin: 8px 0 0; font-size: 13px; font-weight: bold; }
+    .cmsg.ok { color: #1b7f3b; }
+    .cmsg.bad { color: #c62828; }
+
+    .err { color: #c62828; font-weight: bold; font-size: 14px; min-height: 20px; margin: 10px 0 0; word-break: break-word; }
     .buy { width: 100%; margin-top: 6px; background: var(--navy); color: var(--white); border: 0; padding: 15px; font-size: 17px;
       font-weight: bold; border-radius: 12px; cursor: pointer; font-family: inherit; transition: background .3s, transform .3s; }
     .buy:hover { background: #1b2d63; transform: scale(1.02); }
@@ -107,9 +124,20 @@
           <label>Delivery</label>
           <div class="opts" id="cDelivery"></div>
 
+          <!-- COUPON CODE -->
+          <div class="coupon-box" style="margin-top:16px;">
+            <label for="ccode">Coupon Code</label>
+            <div class="coupon-row">
+              <input id="ccode" type="text" placeholder="Enter coupon code" autocomplete="off" maxlength="12">
+              <button type="button" class="apply" id="applyBtn">Apply</button>
+            </div>
+            <p class="cmsg" id="cmsg"></p>
+          </div>
+
           <div style="margin-top:16px;">
             <div class="sline"><span>Pieces</span><span id="sCount"></span></div>
             <div class="sline"><span>Items total</span><span id="sItems"></span></div>
+            <div class="sline disc" id="dRow" style="display:none;"><span id="dLabel">Discount</span><span id="sDisc"></span></div>
             <div class="sline"><span>Delivery charge</span><span id="sDel">Select delivery area</span></div>
             <div class="sline big"><span>Total</span><span id="sTotal"></span></div>
           </div>
@@ -137,6 +165,29 @@
 
   <script src="site.js"></script>
   <script>
+    /* ===== Coupon rules =====
+       Code format:  DK + (DA or DF) + 7 + LETTER + 3
+         DA = Delivery Active (delivery charge still applies)
+         DF = Delivery Free   (delivery charge becomes 0)
+         LETTER = discount percent:  A=1%  B=2%  C=3% ... I=9% ... T=20%
+       Examples:  DKDA7A3 = 1% off      DKDF7I3 = 9% off + free delivery                               */
+    const COUPON_MAX_PERCENT = 20;      // codes above this percent are rejected
+    const ONLY_THESE_CODES = [];        // optional: ['DKDF7I3', 'DKDA7A3']  -> only these codes work. Empty = any code that follows the rule works
+
+    function parseCoupon(raw) {
+      const code = String(raw || '').toUpperCase().replace(/\s+/g, '');
+      if (!code) return { ok: false, msg: 'Please enter a coupon code.' };
+      const m = /^DK(DA|DF)7([A-Z])3$/.exec(code);
+      if (!m) return { ok: false, msg: 'Invalid coupon code.' };
+      const percent = m[2].charCodeAt(0) - 64;                       // A=1 ... Z=26
+      if (percent > COUPON_MAX_PERCENT) return { ok: false, msg: 'Invalid coupon code.' };
+      if (ONLY_THESE_CODES.length) {
+        const allowed = ONLY_THESE_CODES.map(function (c) { return String(c).toUpperCase().replace(/\s+/g, ''); });
+        if (allowed.indexOf(code) === -1) return { ok: false, msg: 'Invalid coupon code.' };
+      }
+      return { ok: true, code: code, percent: percent, freeDelivery: m[1] === 'DF' };
+    }
+
     /* ===== Smart jersey image loader (file name = key + "-front") ===== */
     const IMG_DIRS = ['images/', '', 'Images/', 'image/', 'img/'];
     const IMG_EXTS = ['.png', '.PNG', '.jpg', '.jpeg', '.webp', '.png.png', '.jpg.jpg'];
@@ -164,6 +215,7 @@
     const AREAS = Object.keys(DRIP.DELIVERY);       // charges are set in site.js
     const cDelivery = document.getElementById('cDelivery');
     let area = null;
+    let coupon = null;                               // the applied coupon (or null)
     cDelivery.innerHTML = AREAS.map(a => '<button type="button" class="opt" data-v="' + a + '">' + a + '</button>').join('');
     cDelivery.addEventListener('click', e => {
       const b = e.target.closest('.opt');
@@ -173,6 +225,54 @@
       document.getElementById('cerr').textContent = '';
       updateSummary();
     });
+
+    /* ===== Coupon box ===== */
+    const ccode = document.getElementById('ccode');
+    const applyBtn = document.getElementById('applyBtn');
+    const cmsg = document.getElementById('cmsg');
+
+    function setMsg(text, kind) {
+      cmsg.textContent = text;
+      cmsg.className = 'cmsg' + (kind ? ' ' + kind : '');
+    }
+    function applyCoupon() {
+      if (coupon) {                                   // the button is "Remove" now
+        coupon = null;
+        ccode.value = '';
+        ccode.disabled = false;
+        applyBtn.textContent = 'Apply';
+        applyBtn.classList.remove('remove');
+        setMsg('', '');
+        updateSummary();
+        return;
+      }
+      const r = parseCoupon(ccode.value);
+      if (!r.ok) { setMsg(r.msg, 'bad'); return; }
+      coupon = r;
+      ccode.value = r.code;
+      ccode.disabled = true;
+      applyBtn.textContent = 'Remove';
+      applyBtn.classList.add('remove');
+      setMsg('Coupon applied: ' + r.percent + '% discount' + (r.freeDelivery ? ' + Free delivery' : ''), 'ok');
+      document.getElementById('cerr').textContent = '';
+      updateSummary();
+    }
+    applyBtn.addEventListener('click', applyCoupon);
+    ccode.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!coupon) applyCoupon(); } });
+
+    /* ===== Money calculation (used by the summary and by the order) ===== */
+    function calc() {
+      const cart = DRIP.cart.load();
+      const pieces = cart.reduce((s, i) => s + i.qty, 0);
+      const items = cart.reduce((s, i) => s + i.qty * i.price, 0);
+      const pct = coupon ? coupon.percent : 0;
+      const discount = Math.round(items * pct / 100);
+      const free = !!(coupon && coupon.freeDelivery);
+      const normalCharge = area ? DRIP.DELIVERY[area] : null;
+      const charge = area ? (free ? 0 : normalCharge) : null;
+      const total = items - discount + (charge || 0);
+      return { cart: cart, pieces: pieces, items: items, pct: pct, discount: discount, free: free, normalCharge: normalCharge, charge: charge, total: total };
+    }
 
     /* ===== Render the cart ===== */
     const wrap = document.getElementById('wrap');
@@ -187,14 +287,26 @@
       return html;
     }
     function updateSummary() {
-      const cart = DRIP.cart.load();
-      const pieces = cart.reduce((s, i) => s + i.qty, 0);
-      const items = cart.reduce((s, i) => s + i.qty * i.price, 0);
-      const charge = area ? DRIP.DELIVERY[area] : null;
-      document.getElementById('sCount').textContent = pieces;
-      document.getElementById('sItems').textContent = items + ' BDT';
-      document.getElementById('sDel').textContent = charge !== null ? '+ ' + charge + ' BDT' : 'Select delivery area';
-      document.getElementById('sTotal').textContent = (items + (charge || 0)) + ' BDT';
+      const c = calc();
+      document.getElementById('sCount').textContent = c.pieces;
+      document.getElementById('sItems').textContent = c.items + ' BDT';
+
+      const dRow = document.getElementById('dRow');
+      if (coupon) {
+        dRow.style.display = 'flex';
+        document.getElementById('dLabel').textContent = 'Discount (' + c.pct + '%)';
+        document.getElementById('sDisc').textContent = '- ' + c.discount + ' BDT';
+      } else {
+        dRow.style.display = 'none';
+      }
+
+      let delText;
+      if (c.free) delText = 'FREE' + (c.normalCharge !== null ? ' (was ' + c.normalCharge + ' BDT)' : '');
+      else if (c.charge !== null) delText = '+ ' + c.charge + ' BDT';
+      else delText = 'Select delivery area';
+      document.getElementById('sDel').textContent = delText;
+
+      document.getElementById('sTotal').textContent = c.total + ' BDT';
     }
 
     function render() {
@@ -246,14 +358,23 @@
       if (confirm('Remove all items from your cart?')) { DRIP.cart.save([]); render(); }
     });
 
-    /* ===== Place the order: details go to your email ===== */
+    /* ===== Error message (shows the real reason while we are testing) ===== */
+    function errorText(err) {
+      const m = (err && err.message) || 'unknown';
+      if (m === 'NOT_CONFIGURED') return 'Order system is not set up yet (the Access Key is missing in site.js).';
+      if (m === 'NEEDS_ACTIVATION') return 'Almost ready! Please open the activation email sent to dripkitsbrandofficial@gmail.com, click the activation link, then try again.';
+      return 'Sorry, we could not send your order. Reason: ' + m;
+    }
+
+    /* ===== Place the order: details go to your Telegram / email ===== */
     const buyForm = document.getElementById('buyForm');
     const buyBtn = document.getElementById('buyBtn');
     const cerr = document.getElementById('cerr');
 
     buyForm.addEventListener('submit', e => {
       e.preventDefault();
-      const cart = DRIP.cart.load();
+      const c = calc();
+      const cart = c.cart;
       if (!cart.length) return;
 
       const name = document.getElementById('cname').value.trim();
@@ -267,10 +388,6 @@
       if (!address) { cerr.textContent = 'Please enter your Delivery Address.'; return; }
       if (!area) { cerr.textContent = 'Please select a Delivery area (Inside or Outside Chattogram).'; return; }
 
-      const pieces = cart.reduce((s, i) => s + i.qty, 0);
-      const itemsTotal = cart.reduce((s, i) => s + i.qty * i.price, 0);
-      const charge = DRIP.DELIVERY[area];
-      const total = itemsTotal + charge;
       const orderId = DRIP.makeOrderId();
 
       const itemLines = cart.map((it, i) =>
@@ -282,11 +399,13 @@
         'Order ID': orderId,
         'Order Date': DRIP.nowText(),
         'Items': itemLines,
-        'Total Pieces': pieces,
-        'Items Total': itemsTotal + ' BDT',
+        'Total Pieces': c.pieces,
+        'Items Total': c.items + ' BDT',
+        'Coupon Code': coupon ? coupon.code : 'None',
+        'Discount': coupon ? c.pct + '% = ' + c.discount + ' BDT' : '0 BDT',
         'Delivery Area': area,
-        'Delivery Charge': charge + ' BDT',
-        'TOTAL TO PAY': total + ' BDT',
+        'Delivery Charge': c.free ? '0 BDT (FREE with coupon, normal ' + c.normalCharge + ' BDT)' : c.charge + ' BDT',
+        'TOTAL TO PAY': c.total + ' BDT',
         'Full Name': name,
         'Contact Number': contact,
         'WhatsApp Number': wa,
@@ -304,15 +423,13 @@
         empty.style.display = 'none';
         document.getElementById('doneMsg').innerHTML =
           'Thank you, <b>' + DRIP.escapeHtml(name) + '</b>. Your order ID is <b>' + orderId + '</b>.<br>' +
-          'Total to pay: <b>' + total + ' BDT</b><br>' +
+          'Total to pay: <b>' + c.total + ' BDT</b><br>' +
           'We will contact you soon on your WhatsApp number (' + DRIP.escapeHtml(wa) + ').';
         done.style.display = 'block';
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }).catch(err => {
         console.error(err);
-        cerr.textContent = (err && err.message === 'NOT_CONFIGURED')
-          ? 'Order system is not set up yet (the Access Key is missing in site.js).'
-          : 'Sorry, we could not send your order. Please check your internet connection and try again.';
+        cerr.textContent = errorText(err);
         buyBtn.disabled = false;
         buyBtn.textContent = 'Place Order';
       });
