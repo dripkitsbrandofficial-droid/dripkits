@@ -6,7 +6,7 @@
   /* ---- 1) Telegram notification (instant message on your phone) ----
      Paste your Bot Token (from @BotFather) between the quotes on the first line.
      The Chat ID is already filled in. */
-  const TELEGRAM_BOT_TOKEN = 'এখানে-আপনার-BOT-TOKEN-বসান';
+  const TELEGRAM_BOT_TOKEN = '9177973128:AAEBrYcffpuijpt8DdtKeGmC8-wNX79pBII';
   const TELEGRAM_CHAT_ID = '9095592741';
 
   /* ---- 2) Email through Web3Forms (optional, leave empty if not used) ---- */
