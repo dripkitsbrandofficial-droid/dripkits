@@ -97,13 +97,11 @@
     .total-line { font-size: 20px; font-weight: bold; margin: 6px 0 4px; }
     .total-line .calc { display: block; font-size: 13px; font-weight: normal; opacity: .65; margin-top: 2px; }
     .err { color: #c62828; font-weight: bold; font-size: 14px; min-height: 20px; margin: 0 0 8px; }
-    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    .pbtn { display: block; width: 100%; text-align: center; padding: 14px 8px; border-radius: 12px; font-weight: bold; font-size: 16px;
+    .btn-row { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    .pbtn { display: block; width: 100%; text-align: center; padding: 15px 8px; border-radius: 12px; font-weight: bold; font-size: 17px;
       font-family: inherit; cursor: pointer; border: 2px solid var(--navy); transition: background .3s, color .3s, transform .3s; }
     .pbtn.fill { background: var(--navy); color: var(--white); }
     .pbtn.fill:hover { background: #1b2d63; transform: scale(1.02); }
-    .pbtn.line { background: transparent; color: var(--navy); }
-    .pbtn.line:hover { background: var(--navy); color: var(--white); transform: scale(1.02); }
 
     .close { position: absolute; top: 12px; right: 14px; z-index: 2; width: 40px; height: 40px; border-radius: 50%; border: 0;
       background: var(--navy); color: var(--white); font-size: 22px; line-height: 1; cursor: pointer; transition: transform .3s; }
@@ -127,6 +125,7 @@
       .sheet-img img { max-height: 260px; }
       model-viewer { height: 320px; }
       .sheet-info { padding: 24px 20px 22px; }
+      #toast { white-space: normal; width: calc(100% - 32px); justify-content: space-between; }
     }
   </style>
 </head>
@@ -147,7 +146,7 @@
     <div class="info">
       <h3 id="infoName"></h3>
       <span class="oos" id="infoOos">Out Of Stock</span>
-      <p class="tip">Click a jersey to bring it to the center. Click the center jersey to see the details and price.</p>
+      <p class="tip">Click a jersey to bring it to the center. Click the center jersey to see the details and add it to your cart.</p>
     </div>
   </main>
 
@@ -174,8 +173,7 @@
         <p class="total-line" id="mTotalLine" style="display:none;">Total: <span id="mTotal"></span> BDT<span class="calc" id="mCalc"></span></p>
         <p class="err" id="mErr"></p>
         <div class="btn-row">
-          <button type="button" class="pbtn fill" id="mOrder">Order Now</button>
-          <button type="button" class="pbtn line" id="mCart">Add to Cart</button>
+          <button type="button" class="pbtn fill" id="mCart">Add to Cart</button>
         </div>
       </div>
     </div>
@@ -185,6 +183,9 @@
 
   <script src="site.js"></script>
   <script>
+    /* ===== Settings ===== */
+    const GO_TO_CART_AFTER_ADD = true;   // true = open the cart page after "Add to Cart"; false = stay on this page
+
     /* ===== Products (shown in this order) =====
        Picture for each key = images/<key>-front.png   (example: images/rma-1st-front.png)
        Optional 3D model   = models/<key>.glb           (example: models/rma-1st.glb)
@@ -246,8 +247,12 @@
     }
     document.querySelectorAll('img[data-kit]').forEach(img => {
       findKit(img.dataset.kit).then(src => {
-        if (src) { srcs[img.dataset.kit] = src; img.src = src; }
-        else showMissing(img, img.dataset.kit);
+        if (src) {
+          srcs[img.dataset.kit] = src;
+          img.src = src;
+          // if this jersey's popup is already open, show its picture too
+          if (current && current.key === img.dataset.kit && modal.classList.contains('open')) document.getElementById('mImg').src = src;
+        } else showMissing(img, img.dataset.kit);
       });
     });
 
@@ -413,15 +418,17 @@
       return true;
     }
 
-    document.getElementById('mOrder').addEventListener('click', () => {
-      if (!validate()) return;
-      location.href = 'order.html?p=' + current.key + '&type=' + encodeURIComponent(sel.type) + '&size=' + sel.size + '&qty=' + sel.qty;
-    });
+    /* Add to Cart */
     document.getElementById('mCart').addEventListener('click', () => {
       if (!validate()) return;
       DRIP.cart.add({ key: current.key, name: current.name, type: sel.type, size: sel.size, qty: sel.qty });
       closeModal();
-      showToast('Added to cart');
+      if (GO_TO_CART_AFTER_ADD) {
+        showToast('Added to cart. Opening your cart...');
+        setTimeout(() => { location.href = 'cart.html'; }, 900);
+      } else {
+        showToast('Added to cart');
+      }
     });
 
     /* toast */
@@ -449,7 +456,7 @@
 
       const img = document.getElementById('mImg');
       img.alt = current.name;
-      if (srcs[key]) img.src = srcs[key];
+      if (srcs[key]) img.src = srcs[key]; else img.removeAttribute('src');
 
       if (has3d[key]) {
         mModel.setAttribute('src', MODEL_DIR + key + '.glb');
@@ -467,6 +474,17 @@
     }
     document.getElementById('closeBtn').addEventListener('click', closeModal);
     modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+
+    /* ===== Coming from the home page: jerseys.html?jersey=rma-2nd opens that jersey's popup ===== */
+    const wantKey = new URLSearchParams(location.search).get('jersey');
+    const wantIdx = PRODUCTS.findIndex(p => p.key === wantKey);
+    if (wantIdx >= 0) {
+      pos = wantIdx + 1.4;
+      target = wantIdx;
+      layout();
+      kick();
+      setTimeout(() => openModal(PRODUCTS[wantIdx].key), 900);
+    }
   </script>
 </body>
 </html>
