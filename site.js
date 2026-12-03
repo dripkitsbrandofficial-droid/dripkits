@@ -45,17 +45,17 @@
   }
   function add(item) {
     const cart = load();
-    const id = item.key + '|' + item.type + '|' + item.size;
+    const id = item.key + '|' + item.type + '|' + (item.sleeves || '') + '|' + item.size;
     const found = cart.find(function (x) { return x.id === id; });
     if (found) {
       found.qty = Math.min(10, found.qty + item.qty);
     } else {
-      cart.push({ id: id, key: item.key, name: item.name, type: item.type, size: item.size, qty: item.qty, price: PRICES[item.type] });
+      cart.push({ id: id, key: item.key, name: item.name, type: item.type, sleeves: item.sleeves || '', size: item.size, qty: item.qty, price: PRICES[item.type] });
     }
     save(cart);
   }
 
-  /* ===== Order helpers (used by order.html and cart.html) ===== */
+  /* ===== Order helpers (used by cart.html) ===== */
   function makeOrderId() {
     const d = new Date();
     const p = function (n) { return String(n).padStart(2, '0'); };
@@ -282,5 +282,7 @@ footer p { margin: 0; opacity: .85; }
       }
     });
   }, { threshold: 0.15 });
+  items.forEach(function (el) { observer.observe(el); });
+})();
   items.forEach(function (el) { observer.observe(el); });
 })();
