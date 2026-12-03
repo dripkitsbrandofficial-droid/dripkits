@@ -323,7 +323,7 @@
           '<div class="c-img"><img data-kit="' + it.key + '" alt="' + it.name + '"></div>' +
           '<div class="c-info">' +
             '<h4>' + it.name + '</h4>' +
-            '<p class="meta">' + it.type + ' &bull; Size ' + it.size + '</p>' +
+            '<p class="meta">' + it.type + (it.sleeves ? ' &bull; ' + it.sleeves + ' Sleeves' : '') + ' &bull; Size ' + it.size + '</p>' +
             '<p class="each">' + it.price + ' BDT each</p>' +
             '<label class="qlabel">Quantity <select class="qty-select" data-id="' + it.id + '">' + qtyOptions(it.qty) + '</select></label>' +
           '</div>' +
@@ -391,7 +391,7 @@
       const orderId = DRIP.makeOrderId();
 
       const itemLines = cart.map((it, i) =>
-        (i + 1) + ') ' + it.name + ' | ' + it.type + ' | Size ' + it.size + ' | Qty ' + it.qty +
+        (i + 1) + ') ' + it.name + ' | ' + it.type + (it.sleeves ? ' | ' + it.sleeves + ' Sleeves' : '') + ' | Size ' + it.size + ' | Qty ' + it.qty +
         ' | ' + it.price + ' BDT each = ' + (it.price * it.qty) + ' BDT'
       ).join('\n');
 
