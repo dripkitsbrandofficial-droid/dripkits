@@ -81,7 +81,7 @@
     .rows li { padding: 11px 0; border-bottom: 1px solid #dbe1ef; font-size: 15px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
     .rows li b { min-width: 76px; }
 
-    /* selectable buttons (Type, Size) */
+    /* selectable buttons (Type, Sleeves, Size) */
     .opts { display: flex; flex-wrap: wrap; gap: 8px; }
     .opt { background: transparent; color: var(--navy); border: 2px solid var(--navy); border-radius: 10px; padding: 7px 15px;
       font-weight: bold; font-size: 14px; font-family: inherit; cursor: pointer; transition: background .25s, color .25s, transform .2s; }
@@ -166,6 +166,7 @@
         <div class="sold-box">Out Of Stock</div>
         <ul class="rows">
           <li><b>Type</b><div class="opts" id="mTypes"></div></li>
+          <li><b>Sleeves</b><div class="opts" id="mSleeves"></div></li>
           <li><b>Size</b><div class="opts" id="mSizes"></div></li>
           <li><b>Quantity</b><select class="qty-select" id="mQty"></select></li>
           <li><b>Delivery</b><span>Home delivery all over Bangladesh</span></li>
@@ -201,6 +202,7 @@
       { key: 'psg-2nd',    name: 'Paris Saint-Germain 2nd Kit',  stock: false }
     ];
     const TYPES = ['Embroidered', 'Silicon'];      // prices are set in site.js (DRIP.PRICES)
+    const SLEEVES = ['Full', 'Half'];
     const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
     const MODEL_DIR = 'models/';
     const n = PRODUCTS.length;
@@ -358,12 +360,13 @@
     layout();
     kick();
 
-    /* ===== Details popup: Type, Size, Quantity, Price ===== */
+    /* ===== Details popup: Type, Sleeves, Size, Quantity, Price ===== */
     const modal = document.getElementById('modal');
     const sheet = document.getElementById('sheet');
     const mImgBox = document.getElementById('mImgBox');
     const mModel = document.getElementById('mModel');
     const mTypes = document.getElementById('mTypes');
+    const mSleeves = document.getElementById('mSleeves');
     const mSizes = document.getElementById('mSizes');
     const mQty = document.getElementById('mQty');
     const mErr = document.getElementById('mErr');
@@ -371,13 +374,14 @@
     const mTotalLine = document.getElementById('mTotalLine');
     const mTotal = document.getElementById('mTotal');
     const mCalc = document.getElementById('mCalc');
-    const sel = { type: null, size: null, qty: 1 };
+    const sel = { type: null, sleeves: null, size: null, qty: 1 };
     let current = null;
 
     function buildOpts(box, list) {
       box.innerHTML = list.map(v => '<button type="button" class="opt" data-v="' + v + '">' + v + '</button>').join('');
     }
     buildOpts(mTypes, TYPES);
+    buildOpts(mSleeves, SLEEVES);
     buildOpts(mSizes, SIZES);
     mQty.innerHTML = Array.from({ length: 10 }, (_, i) => '<option value="' + (i + 1) + '">' + (i + 1) + '</option>').join('');
 
@@ -408,12 +412,14 @@
       });
     }
     wireOpts(mTypes, 'type');
+    wireOpts(mSleeves, 'sleeves');
     wireOpts(mSizes, 'size');
     mQty.addEventListener('change', () => { sel.qty = parseInt(mQty.value, 10); updatePrice(); });
 
     function validate() {
       if (!current.stock) { mErr.textContent = 'Sorry, this jersey is out of stock.'; return false; }
       if (!sel.type) { mErr.textContent = 'Please select a Type (Embroidered or Silicon).'; return false; }
+      if (!sel.sleeves) { mErr.textContent = 'Please select Sleeves (Full or Half).'; return false; }
       if (!sel.size) { mErr.textContent = 'Please select a Size.'; return false; }
       return true;
     }
@@ -421,7 +427,7 @@
     /* Add to Cart */
     document.getElementById('mCart').addEventListener('click', () => {
       if (!validate()) return;
-      DRIP.cart.add({ key: current.key, name: current.name, type: sel.type, size: sel.size, qty: sel.qty });
+      DRIP.cart.add({ key: current.key, name: current.name, type: sel.type, sleeves: sel.sleeves, size: sel.size, qty: sel.qty });
       closeModal();
       if (GO_TO_CART_AFTER_ADD) {
         showToast('Added to cart. Opening your cart...');
@@ -443,8 +449,9 @@
 
     function openModal(key) {
       current = PRODUCTS.find(x => x.key === key);
-      sel.type = null; sel.size = null; sel.qty = 1;
+      sel.type = null; sel.sleeves = null; sel.size = null; sel.qty = 1;
       mTypes.querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
+      mSleeves.querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
       mSizes.querySelectorAll('.opt').forEach(x => x.classList.remove('on'));
       mQty.value = '1';
       mErr.textContent = '';
